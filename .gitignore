@@ -1,0 +1,19 @@
+# Generated test fixtures, screenshots, build tools and Windows Installer logs
+/build/
+/art/tmpforest/
+/art/tmpwinter/
+/packaging/tmp-*/
+
+# Local planner data and diagnostics
+plans.json
+plans.bak
+plans.tmp
+plans-*.corrupt
+*.log
+
+# Windows and editor-local files
+Thumbs.db
+Desktop.ini
+.vs/
+*.user
+*.suo
