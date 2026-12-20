@@ -9,8 +9,9 @@ using System.Text;
 
 internal static class BuildMsi
 {
-    const string Product = "拾光计划", Version = "1.2.0";
-    const string ProductCode = "{37F879E6-03CD-404A-8127-D192BA5A8557}";
+    const string Product = "拾光计划", Version = "1.3.0";
+    const string ProductCode = "{409F9188-6681-421F-942F-E398B71AD81F}";
+    const string Product120 = "{37F879E6-03CD-404A-8127-D192BA5A8557}";
     const string Product110 = "{75B62A01-24C1-4436-8C4F-99448EA0946C}";
     const string Product100 = "{579CF365-2B10-43FF-82CC-C0C2E11A3457}";
     const string UpgradeCode = "{CC856CA0-346F-4EF2-A057-89234E2B1A96}";
@@ -189,8 +190,8 @@ internal static class BuildMsi
         // would delete a matching Run entry even during an upgrade, so snapshot that
         // command before RemoveExistingProducts, and restore it with WriteRegistryValues.
         // Only exact matches qualify. Never touch a portable copy or a modified command.
-        // 1.1 already honors UPGRADINGPRODUCTCODE, so skip reading or rewriting Run
-        // when upgrading 1.1 alone. SG_PREVIOUS can be a list of product codes.
+        // All releases since 1.1 honor UPGRADINGPRODUCTCODE, so only read or
+        // rewrite Run when the list of previous products includes 1.0.
         Add("Property", "RemovalKey", Marker);
         Add("Property", "MarkerData", Version);
         Add("Registry", "StartupMarker", 1, "[RemovalKey]", StartupValue, "[MarkerData]", "Program");
@@ -311,6 +312,8 @@ internal static class BuildMsi
             Console.WriteLine("Detected the installed 1.0.0 MSI for upgrade.");
         if (detected.Contains(Product110))
             Console.WriteLine("Detected the installed 1.1.0 MSI for upgrade.");
+        if (detected.Contains(Product120))
+            Console.WriteLine("Detected the installed 1.2.0 MSI for upgrade.");
         session.Property["SG_PREVIOUS"] = "";
         session.Property["SG_NEWER"] = "";
         foreach (string action in new[] { "CostInitialize", "FileCost", "CostFinalize" }) {
@@ -345,12 +348,14 @@ internal static class BuildMsi
         session.Property["SG_NEWER"] = "{11111111-1111-1111-1111-111111111111}";
         if (session.EvaluateCondition(SupportedVersion) != 0) throw new InvalidDataException("Downgrade allowed");
         session.Property["SG_NEWER"] = "";
-        session.Property["SG_PREVIOUS"] = Product110;
-        if (session.EvaluateCondition(Upgrading) != 1 || session.EvaluateCondition(SupportedVersion) != 1 ||
-            session.EvaluateCondition(InspectStartup) != 0 || session.EvaluateCondition(UseRunKey) != 0 ||
-            session.EvaluateCondition(RestoreStartup) != 0)
-            throw new InvalidDataException("1.1.0 upgrade must leave the existing Run entry alone");
-        session.Property["SG_PREVIOUS"] = Product110 + ";" + Product100;
+        foreach (string previous in new[] { Product110, Product120, Product110 + ";" + Product120 }) {
+            session.Property["SG_PREVIOUS"] = previous;
+            if (session.EvaluateCondition(Upgrading) != 1 || session.EvaluateCondition(SupportedVersion) != 1 ||
+                session.EvaluateCondition(InspectStartup) != 0 || session.EvaluateCondition(UseRunKey) != 0 ||
+                session.EvaluateCondition(RestoreStartup) != 0)
+                throw new InvalidDataException("Upgrade must leave the existing Run entry alone for " + previous);
+        }
+        session.Property["SG_PREVIOUS"] = Product110 + ";" + Product100 + ";" + Product120;
         if (session.EvaluateCondition(RestoreStartup) != 1)
             throw new InvalidDataException("1.0.0 missing from multiple product detection");
         session.Property["SG_PREVIOUS"] = Product100;

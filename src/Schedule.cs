@@ -18,6 +18,7 @@ namespace Shiguang
         }
         public void Schedule(DateTime due,int rule,DateTime now){
             if(rule==2)due=Weekday(due);
+            if(Done)SetSteps(false);
             Due=due;Repeat=rule;MonthDay=due.Day;Nominal=When;Started=now.Ticks;Done=false;
         }
         public void Untime(){When=Nominal=Started=0;Repeat=MonthDay=0;}
@@ -58,6 +59,7 @@ namespace Shiguang
                     break;
             }
             if(latest<=Due)return false;
+            SetSteps(false);
             Started=When;Nominal=latest.Ticks;Due=latest;
             return true;
         }

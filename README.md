@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  桌面日历 · 四象限待办 · 重复提醒 · 点击穿透 · 离线可用
+  桌面日历 · 四象限待办 · 番茄专注 · 重复提醒 · 点击穿透 · 离线可用
 </p>
 
 <p align="center">
-  <a href="./dist/Shiguang-Setup-1.2.0.msi?raw=true"><strong>下载 v1.2.0 安装包</strong></a>
+  <a href="./dist/Shiguang-Setup-1.3.0.msi?raw=true"><strong>下载 v1.3.0 安装包</strong></a>
   &nbsp; · &nbsp;
-  <a href="./dist/Shiguang.exe?raw=true"><strong>免安装 EXE（132 KiB）</strong></a>
+  <a href="./dist/Shiguang.exe?raw=true"><strong>免安装 EXE（约 163 KiB）</strong></a>
   &nbsp; · &nbsp;
   <a href="./dist/">历史版本</a>
 </p>
@@ -44,20 +44,31 @@
 
 **日历** 只展示所选日期的定时计划和完成进度。想一次看完接下来的安排，或回顾已经做完的事，打开 **计划 → 清单**。
 
+## 把大事拆成小步，专注一轮种出番茄
+
+<p align="center">
+  <img src="./docs/images/steps.png" width="376" alt="周末露营的四个子任务，已经收好帐篷和防潮垫">
+  <img src="./docs/images/focus.gif" width="376" alt="番茄专注加速演示，盆栽从发芽、开花到结出红番茄">
+</p>
+
+- **子任务**　编辑计划时点「添加子任务」，可以把准备清单一次粘贴进去，每行一步。点卡片上的 `2/4` 就能勾选和保存进度。重复计划进入下一轮时，步骤会重新变成未勾选。
+- **快速查找**　解锁并点进小窗，按 `Ctrl+F`。哪怕只记得「防潮垫」，也能搜到「周末露营」。还能按已定时、未定时或已完成筛选。
+- **番茄专注**　选 15、25 或 45 分钟。切回计划页，底栏照样显示倒计时。完成一轮可以休息 5 分钟，今日统计只计入完整的专注轮次。上图加速演示了 25 分钟的生长过程。
+
 ## 到点了，小窗会慢慢变红
 
 <p align="center">
   <img src="./docs/images/reminder.gif" width="376" alt="初雪圣诞主题下，雪花缓缓飘落，晚上八点小窗转为柔红色，提醒给家里打电话">
 </p>
 
-比如你设了每天 20:00 给家里打电话。今晚的会还没开完，点「稍后 5 分」，20:05 会再提醒一次。明晚依旧是 20:00。
+比如你设了每天 20:00 给家里打电话。今晚的会还没开完，点「稍后 5 分」，20:05 会再提醒一次。明晚依旧是 20:00。点开红色提醒条，还能为每条计划单独延后 5、15、30 分钟或 1 小时。
 
 - 重复频率支持每天、周一至周五、每周和每月。每月 31 日的计划，2 月会落在月末，3 月回到 31 日。
 - 电脑休眠期间错过的提醒会在唤醒后补上。同一条重复计划错过多次，只提示最近一次。
 
 ## 开始使用
 
-下载 [安装包](./dist/Shiguang-Setup-1.2.0.msi?raw=true)，按提示安装后就能从桌面或开始菜单打开。想先试试，直接运行 [单文件 EXE](./dist/Shiguang.exe?raw=true) 即可。两个版本都使用 .NET Framework 4.7.1，已在 Windows 10 上测试。
+下载 [安装包](./dist/Shiguang-Setup-1.3.0.msi?raw=true)，按提示安装后就能从桌面或开始菜单打开。想先试试，直接运行 [单文件 EXE](./dist/Shiguang.exe?raw=true) 即可。两个版本都使用 .NET Framework 4.7.1，已在 Windows 10 上测试。
 
 **需要准时提醒时，请保持程序运行。** 可以隐藏到系统托盘，也可以在设置中开启「登录 Windows 时启动」。升级前请从托盘退出旧版，再运行新版安装包。
 
@@ -73,7 +84,7 @@
 <details>
 <summary><strong>从源码构建，或看看像素动画是怎么画的</strong></summary>
 
-桌面窗口用 C# 和 WPF 编写。海浪、木屋灯光和飘雪都由程序逐帧绘制。可以从 [像素画笔](./art/PixelArt.cs)、[海滩](./art/Sea.cs)、[森林](./art/Forest.cs) 或 [圣诞](./art/Winter.cs) 读起。
+桌面窗口用 C# 和 WPF 编写。海浪、木屋灯光和飘雪都由程序逐帧绘制。可以从 [像素画笔](./art/PixelArt.cs)、[海滩](./art/Sea.cs)、[森林](./art/Forest.cs)、[圣诞](./art/Winter.cs) 或 [番茄盆栽](./art/FocusPlant.cs) 读起。
 
 在 Windows 上准备 .NET Framework 4.7.1 Targeting Pack 和支持 C# 7.3 的 Roslyn 编译器。构建脚本优先使用 Visual Studio 2022 Community 自带的编译器，也能从 `PATH` 查找 `csc.exe`。
 

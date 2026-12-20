@@ -14,7 +14,7 @@ if ($ArtOnly) { return }
 & $csc @flags /target:winexe /win32icon:assets\Shiguang.ico /win32manifest:src\app.manifest /out:dist\Shiguang.exe src\*.cs art\*.cs
 if ($LASTEXITCODE) { throw "Compile failed" }
 if ($Test) {
-    & $csc @flags /win32icon:assets\Shiguang.ico /win32manifest:src\app.manifest /out:build\Verify.exe /main:Shiguang.Verify src\*.cs art\*.cs tests\Verify.cs
+    & $csc @flags /win32icon:assets\Shiguang.ico /win32manifest:src\app.manifest /out:build\Verify.exe /main:Shiguang.Verify src\*.cs art\*.cs tests\Verify.cs tests\Extras.cs
     if ($LASTEXITCODE) { throw "Test compile failed" }
     & .\build\Verify.exe
     if ($LASTEXITCODE) { throw "Test failed" }

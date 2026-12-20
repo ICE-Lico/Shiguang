@@ -152,7 +152,7 @@ namespace Shiguang
             Build();
             Shot("preview");
             Assert(!HasButton(294,392)&&!HasButton(105,420),"calendar has no plan creation controls");
-            Tap(239,504);Shot("blankboard");
+            Tap(175,504);Shot("blankboard");
             Tap(243,211);Assert(editor!=null&&!editor.Timed&&editor.Zone==0,"new plan starts unscheduled");
             Tap(230,335);Assert(editor.Timed,"optional time toggle");
             Tap(110,253);Assert(!editor.Timed,"turn off timer without saving");
@@ -194,15 +194,15 @@ namespace Shiguang
             state.Items.Add(new Entry{Text="图书馆还书",Due=Now.Date.AddDays(9).AddHours(8)});
             state.Tab=0;Build();Shot("upcoming");
             Assert(!HasButton(290,392)&&!HasButton(115,420),"calendar items are display only");
-            Tap(238,502);Tap(295,147);Assert(panel=="lists","open pending reminders from matrix");
+            Tap(175,502);Tap(295,147);Assert(panel=="lists","open pending reminders from matrix");
             Shot("pending");
             Tap(70,312);Assert(panel==""&&selected==Now.Date.AddDays(4),"jump to upcoming reminder's date");
-            Tap(238,502);Tap(295,147);Tap(191,257);Assert(editor!=null && editor.Item.Text=="整理周末出行清单","open upcoming reminder for editing");
+            Tap(175,502);Tap(295,147);Tap(191,257);Assert(editor!=null && editor.Item.Text=="整理周末出行清单","open upcoming reminder for editing");
             CloseEditor();SelectDate(Now);
             testClock=Now.AddMinutes(1);RefreshTime();
             Assert(alert&&firstAlarm==due,"trigger immediately at due minute");Shot("alert");
             Tap(108,94);Shot("alertlist");
-            Tap(208,312);Assert(editor==null,"snooze from alert sheet");
+            Tap(104,318);Assert(editor==null,"snooze from alert sheet");
             Assert(!alert&&due.Due.Minute==14,"five-minute snooze");
             testClock=Now.AddMinutes(6);RefreshTime();Assert(alert,"resume after missed minute");
             Finish(due);Assert(!alert&&due.Done,"acknowledge");
@@ -211,7 +211,7 @@ namespace Shiguang
             state.Theme=2;Build();Shot("winter");
             Tap(320,26);Assert(panel=="settings","settings button"); Shot("settings");
             Panel("");
-            Tap(239,504);Assert(state.Tab==1,"lower navigation");
+            Tap(175,504);Assert(state.Tab==1,"lower navigation");
             state.Items.Clear();Build();
             Assert(ZoneOf(new Point(271,232))==0 && ZoneOf(new Point(75,232))==1 &&
                 ZoneOf(new Point(271,387))==2 && ZoneOf(new Point(75,387))==3,"axes follow persisted quadrant meanings");
@@ -280,7 +280,7 @@ namespace Shiguang
             testClock=new DateTime(2027,2,28,10,43,0);RefreshTime();
             Assert(alert&&editor.Picker!=null&&editor.Body.Text=="别丢掉我","new alert keeps picker and draft");
             DismissPicker();CloseEditor();Finish(firstAlarm);
-            TestSchedules();
+            Panel("");TestSchedules();TestExtras();
             state.Items.Clear();testClock=new DateTime(2026,12,19,8,2,3);selected=Now.Date;
             RefreshTime();Build();
             Width=(W+Pad*2)*factors[0];Height=(H+Pad*2)*factors[0];Shot("small");

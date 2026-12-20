@@ -37,6 +37,7 @@ namespace Shiguang
         }
         static double CardWidth(Entry i){
             var text=Text(i.Text,12.5,0);text.Measure(new Size(200,30));
+            if(i.HasSteps)return 143;
             return Limit(Math.Ceiling(text.DesiredSize.Width)+41,i.Timed?(i.Repeat!=0?125:111):76,143);
         }
         static void ArrangeZone(IEnumerable<Entry> items,Entry priority){
@@ -99,7 +100,7 @@ namespace Shiguang
             Label(surface,"四象限",16,Head+3,80,34,17,Ink,true);
             Axes();
             int count=state.Items.Count(i=>i.Done);
-            var lists=Hit(surface,265,Head+7,75,28,"查看清单，已完成 "+count+" 项",()=>Panel("lists"),Pale,9);
+            var lists=Hit(surface,265,Head+7,75,28,"搜索计划 (Ctrl+F) · 已完成 "+count+" 项",()=>Panel("lists"),Pale,9);
             Glyph((Canvas)lists.Content,"done",12,6,16,Accent);
             Label((Canvas)lists.Content,"清单",34,0,35,28,12.5,Accent,true);
             for(int idx=0;idx<4;++idx){
@@ -170,7 +171,20 @@ namespace Shiguang
                     (i.Repeat!=0?"  ·  "+Entry.Rules[i.Repeat]:"")+"\n单击编辑，拖动调整位置";
                 ToolTipService.SetInitialShowDelay(c,600);
             }else RectAt(c,7,checkY+7,15,15,Clear,8,255,Muted);
-            Label(c,i.Text,29,i.Timed?2:0,c.Width-35,i.Timed?21:CardH,12.5,Ink);
+            double titleW=c.Width-35;
+            if(i.HasSteps){
+                double chipW=i.Steps.Count>9?43:34;
+                titleW-=chipW+2;
+                var chip=Hit(c,c.Width-chipW-4,i.Timed?2:3,chipW,21,"勾选子任务",()=>{
+                    Edit(i,i.Zone);OpenSteps(true);
+                },i.Timed?White:Pale,7,i.Timed?184:255);
+                if(floats)chip.IsHitTestVisible=false;
+                var a=(Canvas)chip.Content;
+                Label(a,i.StepSummary,0,-1,chipW,19,10.5,Accent,true,TextAlignment.Center);
+                RectAt(a,4,17,chipW-8,2,Accent,1,51);
+                RectAt(a,4,17,(chipW-8)*i.StepsDone/(double)i.Steps.Count,2,Accent,1);
+            }
+            Label(c,i.Text,29,i.Timed?2:0,titleW,i.Timed?21:CardH,12.5,Ink);
             if(i.Timed){
                 var now=Now;
                 SolidColorBrush brush;
@@ -223,24 +237,9 @@ namespace Shiguang
             ghost=null;origin=null;
             foreach(Border q in zoneBG)if(q!=null)q.BorderThickness=new Thickness(0);
         }
-        void CompletedRows(Canvas c,double top,double height){
-            var entries=state.Items.Where(i=>i.Done).Reverse().ToList();
-            if(entries.Count==0){
-                Label(c,"完成的计划会收在这里",0,top,c.Width,height,13,Muted,false,TextAlignment.Center);
-                return;
-            }
-            const double pitch=55;
-            var list=new Canvas{Width=c.Width-30,Height=entries.Count*pitch};
-            for(int i=0;i<entries.Count;i++){
-                var row=Area(list,0,i*pitch+3,list.Width-6,pitch-6);
-                CompletedRow(row,entries[i]);
-                if(i+1<entries.Count)RectAt(list,32,(i+1)*pitch-1,row.Width-36,1,Edge);
-            }
-            Scroll(c,list,15,top,list.Width,height);
-        }
-        void CompletedRow(Canvas row,Entry item){
+        void CompletedRow(Canvas row,Entry item,string matchedDetail=null){
             double w=row.Width;
-            string detail=zones[item.Zone];
+            string detail=zones[item.Zone]+(item.HasSteps?"  "+item.StepSummary:"");
             if(item.Timed)detail+="  ·  "+item.Due.ToString(item.Due.Year==Now.Year?"M/d HH:mm":"yyyy/M/d HH:mm");
             Canvas body;
             if(item.History){
@@ -252,7 +251,7 @@ namespace Shiguang
                     row.Children.Clear();
                     Label(row,item.Text,4,3,w-123,23,13,Ink,true);
                     Label(row,"只删除这次完成记录？",4,25,w-123,19,11.5,Muted);
-                    Word(row,w-116,8,54,33,"取消",()=>{row.Children.Clear();CompletedRow(row,item);},Ink,Edge,12);
+                    Word(row,w-116,8,54,33,"取消",()=>{row.Children.Clear();CompletedRow(row,item,matchedDetail);},Ink,Edge,12);
                     Word(row,w-57,8,54,33,"删除",()=>{state.Items.Remove(item);Commit();},White,0xb94236,12);
                 },Clear,8,15);
             }else{
@@ -262,7 +261,7 @@ namespace Shiguang
                 Glyph(body,"edit",body.Width-23,17,15,Muted);
             }
             Label(body,item.Text,2,3,w-70,23,13,Ink,true);
-            Label(body,detail,2,25,w-70,19,11.5,ZoneInk(item.Zone));
+            Label(body,matchedDetail??detail,2,25,w-70,19,11.5,ZoneInk(item.Zone));
         }
     }
 }

@@ -14,8 +14,8 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("拾光计划")]
 [assembly:AssemblyProduct("拾光计划")]
 [assembly:AssemblyDescription("桌面日历与四象限计划")]
-[assembly:AssemblyVersion("1.2.0.0")]
-[assembly:AssemblyFileVersion("1.2.0.0")]
+[assembly:AssemblyVersion("1.3.0.0")]
+[assembly:AssemblyFileVersion("1.3.0.0")]
 namespace Shiguang
 {
     static class Program

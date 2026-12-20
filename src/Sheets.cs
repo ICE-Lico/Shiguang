@@ -61,23 +61,31 @@ namespace Shiguang
         }
         void AlertPanel(){
             var due=state.Ringing(Now);
-            var c=Sheet("到时提醒 · "+due.Count,Math.Min(392,80+due.Count*84));
-            var list=new Canvas{Width=280,Height=due.Count*84};
+            const int pitch=105;
+            var c=Sheet("到时提醒 · "+due.Count,Math.Min(405,79+due.Count*pitch));
+            var list=new Canvas{Width=280,Height=due.Count*pitch};
             for(int i=0;i<due.Count;i++){
-                var item=due[i];int y=i*84;
-                var row=Hit(list,0,y,279,34,item.Text+" · 在计划页查看",()=>{state.Tab=1;panel="";Build();Edit(item,item.Zone);});
-                Label((Canvas)row.Content,item.Text,5,0,256,34,14,Ink,true);
-                Glyph((Canvas)row.Content,"right",258,10,14,Muted);
-                Label(list,item.Due.ToString("M月d日  HH:mm"),5,y+34,120,32,12,Muted);
-                Word(list,124,y+35,82,29,"稍后 5 分",()=>Snooze(item),Accent,Pale,12);
-                Word(list,212,y+35,64,29,"完成",()=>Finish(item),White,Accent,12);
-                RectAt(list,2,y+74,272,1,Edge);
+                var item=due[i];int y=i*pitch;
+                var row=Hit(list,0,y,207,52,item.Text+" · 在计划页查看",()=>{state.Tab=1;panel="";Build();Edit(item,item.Zone);});
+                Label((Canvas)row.Content,item.Text,4,0,182,26,14,Ink,true);
+                Glyph((Canvas)row.Content,"right",186,6,14,Muted);
+                Label((Canvas)row.Content,item.Due.ToString("M月d日  HH:mm")+(item.Repeat>0?"  ·  "+Entry.Rules[item.Repeat]:""),4,26,191,20,12,Muted);
+                Word(list,212,y+8,64,32,"完成",()=>Finish(item),White,Accent,12.5);
+                Label(list,"延后",4,y+55,39,30,12,Muted,true);
+                int x=41;
+                foreach(int delay in new[]{5,15,30,60}){
+                    Word(list,x,y+55,55,30,delay==60?"1 小时":delay+" 分",()=>Snooze(item,delay),Accent,Pale,12);
+                    x+=60;
+                }
+                RectAt(list,2,y+95,272,1,Edge);
             }
-            Scroll(c,list,16,53,285,c.Height-69);
+            Scroll(c,list,16,53,285,c.Height-68);
         }
         class EditState
         {
             public Entry Item;
+            public List<PlanStep> Steps;
+            public TextBlock StepCaption;
             public bool Timed,Confirming;
             public TextBox Body,Hour,Minute;
             public Canvas Layer,ConfirmLayer,Picker,Card,Options,Footer,Frequency,Modes;
@@ -92,6 +100,7 @@ namespace Shiguang
         }
         EditState editor;
         void CloseEditor(){
+            if(stepDraft!=null){CloseSteps(false);return;}
             if(editor!=null && editor.Picker!=null){DismissPicker();return;}
             if(editor!=null && editor.Confirming){
                 editor.Layer.Children.Remove(editor.ConfirmLayer);editor.Confirming=false;
@@ -135,6 +144,11 @@ namespace Shiguang
             var ed=editor=new EditState{Item=item,Timed=timed,Zone=zone,Day=d.Date,X=x,Y=y,Repeat=timed?item.Repeat:0,Initial=timed?item.When:0};
             var c=ed.Card=Sheet(item==null?"添加计划":"编辑计划",332,true);
             ed.Layer=(Canvas)c.Parent;
+            ed.Steps=item==null?new List<PlanStep>():item.CopySteps();
+            var steps=Hit(c,151,9,111,29,"拆成小步骤",()=>OpenSteps(false),Pale,9);
+            Glyph((Canvas)steps.Content,"done",8,7,15,Accent);
+            ed.StepCaption=Label((Canvas)steps.Content,"",27,0,82,29,12,Accent,true);
+            UpdateStepTitle();
             ed.Body=Input(c,17,46,282,55,item==null?"":item.Text,"写下要做的事…",90);
             Label(c,"所在象限",18,105,116,24,12,Muted,true);
             var area=Area(c,16,131,284,68);
@@ -175,7 +189,7 @@ namespace Shiguang
             Word(footer,77,25,85,38,"取消",CloseEditor,Muted,Edge,13,10);
             Word(footer,171,25,128,38,"保存",SaveEdit,White,Accent,13,10);
             ChangeDay(0);ShowMode(timed);
-            if(!InTest)Dispatcher.BeginInvoke(new Action(()=>{if(editor==ed){ed.Body.Focus();ed.Body.CaretIndex=ed.Body.Text.Length;}}),DispatcherPriority.Input);
+            if(!InTest)Dispatcher.BeginInvoke(new Action(()=>{if(editor==ed && stepDraft==null){ed.Body.Focus();ed.Body.CaretIndex=ed.Body.Text.Length;}}),DispatcherPriority.Input);
         }
         void ShowMode(bool timed){
             var e=editor;
@@ -255,7 +269,7 @@ namespace Shiguang
             int n;if(int.TryParse(t.Text,out n))t.Text=((n+max+Math.Sign(delta))%max).ToString("00");
         }
         void SaveEdit(){
-            var e=editor;if(e==null||e.Confirming||e.Picker!=null)return;
+            var e=editor;if(e==null||e.Confirming||e.Picker!=null||stepDraft!=null)return;
             string title=e.Body.Text.Trim();
             if(title.Length==0){InvalidDraft("请先写下内容");e.Body.Focus();return;}
             var item=e.Item??new Entry();
@@ -273,6 +287,7 @@ namespace Shiguang
                 selected=item.Due.Date;agendaOffset=0;
             }else item.Untime();
             item.Text=title;
+            item.Steps=e.Steps.Count==0?null:e.Steps;
             if(e.Item==null)state.Items.Add(item);
             bool move=e.Item==null||e.Zone!=item.Zone;
             int before=item.Zone;
@@ -282,7 +297,7 @@ namespace Shiguang
             }
             if(!item.Done)Arrange(item.Zone,item);
             if(before!=item.Zone)Arrange(before);
-            editor=null;panel="";Commit();
+            editor=null;if(panel!="lists")panel="";Commit();
         }
         void DeleteConfirm(){
             var ed=editor;

@@ -18,7 +18,9 @@ namespace Shiguang
         public DateTime Due { get { return new DateTime(When); } set { When=value.Ticks; } }
         public bool Timed { get {return When!=0;} }
         public bool Ring(DateTime now) { return Timed && !Done && When<=now.Ticks; }
-        public void Postpone(DateTime now){Started=now.Ticks;Due=Time.Minute(now).AddMinutes(5);}
+        public void Postpone(DateTime now,int minutes=5){
+            Started=now.Ticks;Due=Time.Minute(now).AddMinutes(minutes);
+        }
     }
     static class Time
     {
@@ -31,6 +33,7 @@ namespace Shiguang
     }
     [DataContract] class State
     {
+        [DataMember] public FocusSession Timer=new FocusSession();
         [DataMember] public List<Entry> Items=new List<Entry>();
         [DataMember] public int Theme=0,Size=1,Tab=0;
         [DataMember] public bool Always=false,Locked=false,Positioned=false;
@@ -46,19 +49,23 @@ namespace Shiguang
         }
         public void Complete(Entry item,DateTime now){
             if(item.History)return;
+            if(!item.Done)item.SetSteps(true);
             if(item.Done||item.Repeat==0){item.Done=!item.Done;return;}
             // Keep a distinct, read-only occurrence. The live card stays in its quadrant.
             var next=item.Next(now>item.Due?now:item.Due);
             if(!next.HasValue){item.Done=true;return;}
-            Items.Add(new Entry{Text=item.Text,Zone=item.Zone,Due=item.Due,Repeat=item.Repeat,Done=true,History=true});
+            Items.Add(new Entry{Text=item.Text,Zone=item.Zone,Due=item.Due,Repeat=item.Repeat,Done=true,History=true,Steps=item.CopySteps()});
+            item.SetSteps(false);
             item.Started=now.Ticks;item.Nominal=next.Value.Ticks;item.Due=next.Value;
         }
         public IEnumerable<Entry> Zone(int z){return Items.Where(i=>!i.Done && i.Zone==z);}
         public void Validate(){
-            Theme=Math.Max(0,Math.Min(2,Theme)); Size=Math.Max(0,Math.Min(2,Size)); Tab=Tab==1?1:0;
+            Theme=Math.Max(0,Math.Min(2,Theme)); Size=Math.Max(0,Math.Min(2,Size)); Tab=Tab>=0&&Tab<=2?Tab:0;
+            if(Timer==null)Timer=new FocusSession();
             if(Items==null) throw new InvalidDataException();
             Items.RemoveAll(i=>i==null||string.IsNullOrWhiteSpace(i.Text));
             foreach(var i in Items){
+                if(i.Steps!=null)i.Steps.RemoveAll(step=>step==null||String.IsNullOrWhiteSpace(step.Text));
                 i.Zone=Math.Max(0,Math.Min(3,i.Zone));
                 if(i.When<0 || i.When>DateTime.MaxValue.Ticks) throw new InvalidDataException();
                 if(!i.Timed||i.Repeat<0||i.Repeat>4)i.Repeat=0;

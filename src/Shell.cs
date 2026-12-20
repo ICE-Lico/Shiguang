@@ -23,7 +23,8 @@ namespace Shiguang
         bool InTest { get{return store==null;} }
         DateTime selected=DateTime.Today,lastDate=DateTime.Today;
         Image scene;
-        TextBlock clock,seconds,date;
+        TextBlock clock,seconds,date,focusNav;
+        Border focusDot;
         bool night,alert;
         int ringing=-1;
         string panel="";
@@ -35,6 +36,7 @@ namespace Shiguang
         }
         void RefreshTime(){
             DateTime now=Now;
+            RefreshFocus(now);
             bool evening=Time.Night(now);
             bool redraw=evening!=night && state.Theme==1;
             night=evening;
@@ -71,6 +73,10 @@ namespace Shiguang
         }
         long previousSecond=-1;
         void SetTime(DateTime t){
+            if(focusNav!=null){
+                focusNav.Text=FocusBadge(t);
+                focusDot.Visibility=state.Timer.Finished?Visibility.Visible:Visibility.Collapsed;
+            }
             clock.Text=t.ToString("HH:mm");
             seconds.Text=":"+t.ToString("ss");
             date.Text=t.ToString("yyyy年M月d日")+"  周"+week[(int)t.DayOfWeek];
@@ -93,7 +99,7 @@ namespace Shiguang
             rim.BorderThickness=new Thickness(1);rim.BorderBrush=B(White,200);rim.Effect=Shadow(9,2,0.28);
             At(root,surface,Pad,Pad,W,H);surface.Background=B(Paper);
             Header();
-            if(state.Tab==0)CalendarPage();else MatrixPage();
+            if(state.Tab==0)CalendarPage();else if(state.Tab==1)MatrixPage();else FocusPage();
             BottomBar();
             if(panel=="settings")Settings();
             if(panel=="months")MonthPanel();
@@ -141,28 +147,38 @@ namespace Shiguang
         void BottomBar(){
             RectAt(surface,0,Foot,W,H-Foot,alert?0xfda9a6:state.Theme==1?0xf0f6ed:0xeff6fb);
             RectAt(surface,0,Foot,W,1,Edge);
-            for(int i=0;i<2;i++){
+            for(int i=0;i<3;i++){
                 int tab=i;bool active=state.Tab==i;
-                var b=Hit(surface,9+i*170,Foot+7,164,38,"",()=>{state.Tab=tab;panel="";Build();Save();},active?Paper:Clear,12);
-                string name=i==0?"日历":"计划";
+                var b=Hit(surface,8+i*113,Foot+7,110,38,"",()=>{state.Tab=tab;panel="";Build();Save();},active?Paper:Clear,12);
+                string name=i==0?"日历":i==1?"计划":"专注";
                 System.Windows.Automation.AutomationProperties.SetName(b,name);
                 var c=(Canvas)b.Content;
                 if(active)((Border)c.Children[0]).Effect=Shadow(4,1,.14);
-                if(icons[i]==null)icons[i]=art.Badge(i);
-                Pixel(c,icons[i],47,8,22,22).Opacity=active?1:.76;
-                Label(c,name,78,0,49,38,14.5,active?Ink:Muted,true);
-                if(alert && i==0)RectAt(c,113,8,7,7,0xd84746,4);
+                if(i<2 && icons[i]==null)icons[i]=art.Badge(i);
+                if(i==2&&tomatoBadge==null)tomatoBadge=art.TomatoBadge();
+                Pixel(c,i==2?tomatoBadge:icons[i],i==2?16:22,8,22,22).Opacity=active?1:.8;
+                var caption=Label(c,name,i==2?41:52,0,55,38,14,active?Ink:Muted,true);
+                if(i==2)focusNav=caption;
+                if(i==2)focusDot=RectAt(c,93,8,7,7,0xd84746,4);
+                if(alert&&i==0)RectAt(c,93,8,7,7,0xd84746,4);
             }
         }
-        void Panel(string name){panel=name;Build();}
+        BitmapSource tomatoBadge;
+        void Panel(string name){
+            if(name=="lists"&&panel!=name)ResetListSearch();
+            panel=name;Build();
+        }
         void Keys(object sender,KeyEventArgs e){
             if(state.Locked){e.Handled=true;return;}
+            if(e.Key==Key.F && Keyboard.Modifiers==ModifierKeys.Control && editor==null && (panel==""||panel=="lists")){
+                state.Tab=1;if(panel!="lists"){Panel("lists");Save();}FocusListSearch();e.Handled=true;return;
+            }
             if(e.Key==Key.Escape){
                 if(editor!=null)CloseEditor();
                 else if(panel!="")Panel("");
                 else if(dragging!=null)Build();
                 e.Handled=true;
-            }else if(e.Key==Key.Enter && editor!=null && !editor.Confirming && editor.Picker==null && !(e.OriginalSource is Button)){
+            }else if(e.Key==Key.Enter && editor!=null && !editor.Confirming && editor.Picker==null && stepDraft==null && !(e.OriginalSource is Button)){
                 SaveEdit();e.Handled=true;
             }
         }
@@ -170,10 +186,14 @@ namespace Shiguang
             if(state.Ringing(Now).Count==0 && panel=="alerts")panel="";
             Build(); Save(); if(state.Locked)SyncKey();
         }
-        void Snooze(Entry entry){
-            entry.Postpone(Now);selected=entry.Due.Date;Commit();
+        void Snooze(Entry entry,int minutes=5){
+            entry.Postpone(Now,minutes);selected=entry.Due.Date;Commit();
         }
         void Finish(Entry entry){
+            if(!entry.Done&&entry.HasSteps&&entry.StepsDone<entry.Steps.Count){
+                if(panel=="alerts")panel="";
+                Edit(entry,entry.Zone);OpenSteps(true);return;
+            }
             state.Complete(entry,Now);
             Arrange(entry.Zone,entry.Done?null:entry);
             Commit();
