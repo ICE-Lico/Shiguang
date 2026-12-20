@@ -293,7 +293,8 @@ namespace Shiguang
             int before=item.Zone;
             item.Zone=e.Zone;
             if(move){
-                item.X=e.X;item.Y=e.Y<0?NextCardY(item):e.Y;
+                item.X=e.Y<0?0:e.X-CardWidth(item)/2;
+                item.Y=e.Y<0?-1:Math.Max(0,e.Y-1-CardH/2);
             }
             if(!item.Done)Arrange(item.Zone,item);
             if(before!=item.Zone)Arrange(before);

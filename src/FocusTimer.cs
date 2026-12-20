@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Windows;
@@ -7,6 +8,16 @@ using System.Windows.Media.Imaging;
 
 namespace Shiguang
 {
+    [DataContract] sealed class Harvest
+    {
+        // Keep the local wall clock as seen at harvest, even after a timezone change.
+        [DataMember] public long LocalTicks;
+        [DataMember] public int Minutes;
+        [DataMember(EmitDefaultValue=false)] public int LegacyRounds;
+        public DateTime At {get{return new DateTime(LocalTicks);}}
+        public int Count {get{return LegacyRounds>0?LegacyRounds:1;}}
+    }
+
     [DataContract] sealed class FocusSession
     {
         public const int DefaultMinutes=25;
@@ -17,19 +28,29 @@ namespace Shiguang
         [DataMember] long endUtc;
         [DataMember] long pausedTicks;
         [DataMember] public bool Finished;
-        [DataMember] long statsDay;
-        [DataMember] int rounds,minutesToday;
+        [DataMember] List<Harvest> harvests=new List<Harvest>();
+        public IReadOnlyList<Harvest> Harvests {get{return harvests;}}
+        // v1.3 kept only the last day's totals. Preserve those as a single
+        // dated summary, without pretending to know individual completion times.
+        [DataMember(EmitDefaultValue=false)] long statsDay;
+        [DataMember(EmitDefaultValue=false)] int rounds,minutesToday;
         public bool Running {get{return endUtc>0;}}
         public bool Paused {get{return pausedTicks>0;}}
         public bool InProgress {get{return Running||Paused;}}
         public bool Rest {get{return Minutes==5;}}
         public DateTime EndsAt {get{return new DateTime(endUtc,DateTimeKind.Utc).ToLocalTime();}}
         long Duration {get{return Minutes*TimeSpan.TicksPerMinute;}}
-        public int TodayCount(DateTime now){return now.Date.Ticks==statsDay?rounds:0;}
-        public int TodayMinutes(DateTime now){return now.Date.Ticks==statsDay?minutesToday:0;}
+        public int TodayCount(DateTime now){return harvests.Where(h=>h.At.Date==now.Date).Sum(h=>h.Count);}
+        public int TodayMinutes(DateTime now){return harvests.Where(h=>h.At.Date==now.Date).Sum(h=>h.Minutes);}
         static bool WorkPeriod(int n){return n==15||n==25||n==45;}
 
         [OnDeserialized] void Normalize(StreamingContext context){
+            if(harvests==null)harvests=new List<Harvest>();
+            if(statsDay>0&&rounds>0)
+                harvests.Add(new Harvest{LocalTicks=statsDay,Minutes=minutesToday,LegacyRounds=rounds});
+            statsDay=rounds=minutesToday=0;
+            harvests.RemoveAll(h=>h==null||h.LocalTicks<=0||h.LocalTicks>DateTime.MaxValue.Ticks||
+                (h.LegacyRounds==0?!WorkPeriod(h.Minutes):h.LegacyRounds<1||h.Minutes<1));
             if(!WorkPeriod(LastFocus))LastFocus=DefaultMinutes;
             if(!WorkPeriod(Minutes)&&!Rest){Minutes=LastFocus;Stop();}
             if(endUtc<0||endUtc>DateTime.MaxValue.Ticks||pausedTicks<0||pausedTicks>Duration)Stop();
@@ -66,11 +87,7 @@ namespace Shiguang
         public void Stop(){endUtc=pausedTicks=0;Finished=false;}
         public bool Advance(DateTime now){
             if(!Running||Left(now)>0)return false;
-            if(!Rest){
-                long day=EndsAt.Date.Ticks;
-                if(day!=statsDay){statsDay=day;rounds=minutesToday=0;}
-                rounds++;minutesToday+=Minutes;
-            }
+            if(!Rest)harvests.Add(new Harvest{LocalTicks=EndsAt.Ticks,Minutes=Minutes});
             endUtc=0;Finished=true;
             return true;
         }
@@ -107,7 +124,8 @@ namespace Shiguang
                 }
             }
             if(state.Tab!=2||focusArea==null||focusArea.Parent!=surface)return;
-            if(completed)DrawFocus(now);
+            if(completed&&panel=="basket")Build();
+            else if(completed)DrawFocus(now);
             else if(IsVisible||InTest)UpdateFocus(now);
         }
         void FocusPage(){
@@ -117,9 +135,10 @@ namespace Shiguang
         void DrawFocus(DateTime now){
             var t=state.Timer;var p=focusArea;
             p.Children.Clear();
-            Label(p,"番茄专注",17,5,104,34,17,Ink,true);
+            Label(p,"番茄专注",17,5,76,34,17,Ink,true);
             Label(p,"今日 "+t.TodayCount(now)+" 轮  ·  "+t.TodayMinutes(now)+" 分钟",
-                117,7,217,32,12,Muted,true,TextAlignment.Right);
+                92,7,143,32,12,Muted,true,TextAlignment.Center);
+            BasketButton(p);
             focusPlant=Pixel(p,null,100,36,152,104);
             focusText=Label(p,"",20,138,W-40,56,44,Ink,true,TextAlignment.Center);
             focusText.FontFamily=NumberFont;

@@ -19,7 +19,6 @@ namespace Shiguang
         // Persisted zone numbers describe importance and urgency, independent of screen position.
         static int ZoneColumn(int zone){return 1-zone%2;}
         const double AxisX=W/2, AxisY=Head+181, QuadY=Head+40, QuadH=130, QuadW=160;
-        const double ListX=6, ListY=29, ListW=147;
         double ZoneX(int i){return 10+172*ZoneColumn(i);}
         double ZoneY(int i){return QuadY+152*(i/2);}
         readonly Border[] zoneBG=new Border[4];
@@ -28,62 +27,6 @@ namespace Shiguang
         Canvas ghost,origin;
         Point anchor;
         double offsetX,offsetY;
-        const double CardH=28, ListH=96, Pitch=32, CardGap=Pitch-CardH;
-        static double Limit(double x,double lo,double hi){return Math.Max(lo,Math.Min(hi,x));}
-        static double CardHeight(Entry item){return item.Timed?44:CardH;}
-        static double CardEnd(Entry item){return item.Y+CardHeight(item)+CardGap;}
-        double NextCardY(Entry item){
-            return state.Zone(item.Zone).Where(a=>a!=item).Select(CardEnd).DefaultIfEmpty(0).Max();
-        }
-        static double CardWidth(Entry i){
-            var text=Text(i.Text,12.5,0);text.Measure(new Size(200,30));
-            if(i.HasSteps)return 143;
-            return Limit(Math.Ceiling(text.DesiredSize.Width)+41,i.Timed?(i.Repeat!=0?125:111):76,143);
-        }
-        static void ArrangeZone(IEnumerable<Entry> items,Entry priority){
-            // Even the two narrowest cards cannot sit side by side. Reserve the
-            // drop first, then fit the others in the nearest open vertical gap.
-            var ordered=items.OrderBy(a=>a==priority?0:1).ThenBy(a=>a.Y).ToList();
-            var placed=new List<Entry>(ordered.Count);
-            double extent=ordered.Sum(a=>CardHeight(a)+CardGap);
-            foreach(var i in ordered){
-                i.X=Limit(double.IsNaN(i.X)?0:i.X,0,ListW-CardWidth(i));
-                double h=CardHeight(i),end=placed.Count==0?0:CardEnd(placed[placed.Count-1]);
-                double maxY=(i==priority?extent-h-CardGap:end)+ListH-h-2;
-                double target=Limit(i.Y,0,maxY);
-                if(target>=end){
-                    i.Y=target;
-                    placed.Add(i);
-                    continue;
-                }
-                int slot=placed.Count;
-                double best=end,start=0;
-                for(int k=0;k<placed.Count;k++){
-                    double last=placed[k].Y-h-CardGap;
-                    if(last>=start){
-                        double candidate=Limit(target,start,last);
-                        if(Math.Abs(candidate-target)<Math.Abs(best-target)){best=candidate;slot=k;}
-                        if(last>=target)break;
-                    }
-                    start=CardEnd(placed[k]);
-                }
-                i.Y=best;
-                placed.Insert(slot,i);
-            }
-            // After moving or removing a card, never leave a completely blank
-            // viewport between neighbours, even when old coordinates are sparse.
-            double next=0;
-            foreach(var item in placed){
-                item.Y=Math.Min(item.Y,next+ListH-CardHeight(item)-2);
-                next=CardEnd(item);
-            }
-        }
-        void Arrange(int i,Entry item=null){
-            ArrangeZone(state.Zone(i),item);
-            if(item!=null&&!item.Done){
-                matrixOffsets[i]=Limit(matrixOffsets[i],item.Y+CardHeight(item)+2-ListH,item.Y);
-            }
-        }
         void Axes(){
             const double top=Head+27;
             RectAt(surface,AxisX-.8,top,1.6,Foot-24-top,Muted,1,185);
@@ -116,25 +59,25 @@ namespace Shiguang
                     matrixOffsets[z]=0;
                     var prompt=Hit(quad,ListX,ListY,ListW,ListH,"在此添加计划",()=>Edit(null,z));
                     var c=(Canvas)prompt.Content;
-                    Glyph(c,"plus",64,23,19,ZoneInk(z),1.6);
-                    Label(c,"添加计划",0,45,147,20,11.5,ZoneInk(z),false,TextAlignment.Center);
+                    Glyph(c,"plus",66,23,19,ZoneInk(z),1.6);
+                    Label(c,"添加计划",0,45,ListW,20,11.5,ZoneInk(z),false,TextAlignment.Center);
                     c.Opacity=.62;
                 }else{
                     ArrangeZone(entries,null);
-                    double contentH=Math.Max(ListH,entries.Max(i=>i.Y+CardHeight(i))+2);
+                    double contentH=Math.Max(ListH,entries.Max(i=>i.Y+CardH)+2);
                     matrixOffsets[z]=Limit(matrixOffsets[z],0,contentH-ListH);
-                    var list=new Canvas{Width=ListW,Height=contentH,Background=Brushes.Transparent};
+                    var list=new Canvas{Width=ListW,Height=contentH,HorizontalAlignment=HorizontalAlignment.Left,Background=Brushes.Transparent};
                     list.MouseLeftButtonDown+=(s,e)=>{
-                        if(e.ClickCount==2){Point at=e.GetPosition(list);Edit(null,z,at.X-50,at.Y-15);}
+                        if(e.ClickCount==2){Point at=e.GetPosition(list);Edit(null,z,at.X,at.Y);}
                     };
                     foreach(Entry it in entries){
                         var card=Card(list,it.X,it.Y+1,it,false);
-                        card.MouseLeftButtonDown+=(s,e)=>{e.Handled=true;BeginDrag(card,it,e.GetPosition(surface));};
+                        card.PreviewMouseLeftButtonDown+=(s,e)=>{e.Handled=true;BeginDrag(card,it,e.GetPosition(surface));};
                         card.MouseMove+=(s,e)=>{if(dragging==it && e.LeftButton==MouseButtonState.Pressed)Drag(e.GetPosition(surface));};
                         card.MouseLeftButtonUp+=(s,e)=>{if(dragging==it){e.Handled=true;DropCard(e.GetPosition(surface));}};
                         card.LostMouseCapture+=(s,e)=>{if(dragging==it&&origin==card)ResetDrag();};
                     }
-                    Scroll(quad,list,ListX,ListY,151,ListH,matrixOffsets[z],v=>matrixOffsets[z]=v);
+                    Scroll(quad,list,ListX,ListY,ListW+3,ListH,matrixOffsets[z],v=>matrixOffsets[z]=v);
                 }
             }
         }
@@ -155,77 +98,117 @@ namespace Shiguang
                 if(pair.Value.Color!=tint)pair.Value.Color=tint;
             }
         }
-        static string CardTime(DateTime due,DateTime now){
-            int days=(due.Date-now.Date).Days;
-            return (days==0?"今天":days==1?"明天":due.ToString("M/d"))+due.ToString(" HH:mm");
+        const double CheckW=18, StepWidth=23;
+        static string CardTitle(string text){
+            var it=System.Globalization.StringInfo.GetTextElementEnumerator(text.Replace('\n',' ').Replace('\r',' ').Trim());
+            string name="";
+            for(int n=0;n<3 && it.MoveNext();n++)name+=it.GetTextElement();
+            return name;
+        }
+        void CardLabel(Canvas c,string text,double x,double w,double size,int color,bool counter){
+            var caption=Text(text,size,color,counter,TextAlignment.Center);
+            caption.TextTrimming=TextTrimming.None;
+            if(counter)caption.FontFamily=NumberFont;
+            // Scale down only unusually wide text, e.g. a two-digit progress count.
+            At(c,new Viewbox{Child=caption,Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly,IsHitTestVisible=false},
+                x,0,w,CardH);
         }
         Canvas Card(Canvas parent,double x,double y,Entry i,bool floats){
-            var c=Area(parent,x,y,CardWidth(i),CardHeight(i));
-            var bg=RectAt(c,0,0,c.Width,c.Height,White,8);
+            var c=Area(parent,x,y,CardWidth(i),CardH);
+            c.Background=Brushes.Transparent;
+            var bg=RectAt(c,0,0,c.Width,CardH,White,7);
             bg.Effect=Shadow(floats?9:2,floats?3:1,floats?.24:.10);
-            double checkY=(c.Height-CardH)/2;
-            if(!floats){
-                Check(c,0,checkY,i);
-                c.Cursor=Cursors.Hand;
-                c.ToolTip=i.Text+(i.Timed?i.Due.ToString("\nyyyy年M月d日  HH:mm"):"")+
-                    (i.Repeat!=0?"  ·  "+Entry.Rules[i.Repeat]:"")+"\n单击编辑，拖动调整位置";
-                ToolTipService.SetInitialShowDelay(c,600);
-            }else RectAt(c,7,checkY+7,15,15,Clear,8,255,Muted);
-            double titleW=c.Width-35;
-            if(i.HasSteps){
-                double chipW=i.Steps.Count>9?43:34;
-                titleW-=chipW+2;
-                var chip=Hit(c,c.Width-chipW-4,i.Timed?2:3,chipW,21,"勾选子任务",()=>{
-                    Edit(i,i.Zone);OpenSteps(true);
-                },i.Timed?White:Pale,7,i.Timed?184:255);
-                if(floats)chip.IsHitTestVisible=false;
-                var a=(Canvas)chip.Content;
-                Label(a,i.StepSummary,0,-1,chipW,19,10.5,Accent,true,TextAlignment.Center);
-                RectAt(a,4,17,chipW-8,2,Accent,1,51);
-                RectAt(a,4,17,(chipW-8)*i.StepsDone/(double)i.Steps.Count,2,Accent,1);
-            }
-            Label(c,i.Text,29,i.Timed?2:0,titleW,i.Timed?21:CardH,12.5,Ink);
             if(i.Timed){
-                var now=Now;
                 SolidColorBrush brush;
                 if(!cardBrushes.TryGetValue(i,out brush))
-                    cardBrushes[i]=brush=new SolidColorBrush(CardTint(i,now));
+                    cardBrushes[i]=brush=new SolidColorBrush(CardTint(i,Now));
                 bg.Background=brush;
-                bool repeat=i.Repeat!=0;
-                if(repeat)Glyph(c,"repeat",29,26,12,Ink);
-                double left=repeat?44:29;
-                Label(c,CardTime(i.Due,now),left,22,c.Width-left-4,19,11.3,Ink,true).Opacity=.82;
+            }
+            string tip=i.Text+(i.Timed?i.Due.ToString("\nyyyy年M月d日  HH:mm"):"")+
+                (i.Repeat!=0?"  ·  "+Entry.Rules[i.Repeat]:"")+(i.HasSteps?"\n子任务  "+i.StepSummary:"");
+            if(!floats){
+                c.Cursor=Cursors.Hand;
+                c.ToolTip=tip+"\n单击编辑，拖动调整位置";
+                ToolTipService.SetInitialShowDelay(c,360);
+                Hit(c,0,0,CheckW,CardH,"完成「"+i.Text+"」",()=>Finish(i),Clear,7);
+            }
+            RectAt(c,4,5,12,12,Clear,6,255,Muted).IsHitTestVisible=false;
+            CardLabel(c,CardTitle(i.Text),CheckW,c.Width-(i.HasSteps?StepWidth+1:5)-CheckW,11.5,Ink,false);
+            if(i.HasSteps){
+                double left=c.Width-StepWidth;
+                if(!floats)Hit(c,left,0,StepWidth,CardH,tip+"\n勾选子任务",()=>QuickSteps(i),Clear,6);
+                RectAt(c,left,3,StepWidth-2,16,i.Timed?White:Pale,5,i.Timed?162:255).IsHitTestVisible=false;
+                CardLabel(c,i.StepSummary,left,StepWidth-2,10.5,Accent,true);
             }
             return c;
         }
+        void QuickSteps(Entry i){Edit(i,i.Zone);OpenSteps(true);}
         void BeginDrag(Canvas card,Entry i,Point p){
             anchor=p;dragging=i;origin=card;
             Point abs=card.TranslatePoint(new Point(0,0),surface);
             offsetX=p.X-abs.X;offsetY=p.Y-abs.Y;
-            Mouse.Capture(card);
+            if(!Mouse.Capture(card))ResetDrag();
         }
         int ZoneOf(Point p){
             if(p.Y<QuadY-4||p.Y>=Foot-18||p.X<0||p.X>W)return -1;
             return (p.X<AxisX?1:0)+(p.Y<AxisY?0:2);
         }
+        Point DropPosition(Entry item,int z,Point p){
+            double x=p.X-offsetX-ZoneX(z)-ListX;
+            double y=p.Y-offsetY-ZoneY(z)-ListY-1;
+            return new Point(Limit(x,0,ListW-CardWidth(item)),Limit(y,0,LastVisibleY)+matrixOffsets[z]);
+        }
+        Canvas guides;
+        System.Windows.Shapes.Line xGuide,yGuide;
+        Border xMark,yMark;
+        System.Windows.Shapes.Line Guide(){
+            var line=new System.Windows.Shapes.Line{Stroke=B(Ink,166),StrokeThickness=1.2,
+                StrokeDashArray=new DoubleCollection{2,2}};
+            guides.Children.Add(line);
+            return line;
+        }
         void Drag(Point pt){
             if(ghost==null && (pt-anchor).Length<4)return;
-            if(ghost==null){origin.Opacity=.27;ghost=Card(surface,0,0,dragging,true);ghost.IsHitTestVisible=false;}
-            Canvas.SetLeft(ghost,pt.X-offsetX);Canvas.SetTop(ghost,pt.Y-offsetY);
+            if(ghost==null){
+                origin.Opacity=.24;
+                guides=Area(surface,0,0,W,H);guides.IsHitTestVisible=false;
+                xGuide=Guide();yGuide=Guide();
+                xMark=RectAt(guides,0,AxisY-3,6,6,Ink,3);
+                yMark=RectAt(guides,AxisX-3,0,6,6,Ink,3);
+                RectAt(guides,10,Head+4,133,31,Paper,7);
+                Label(guides,dragging.Text,16,Head+4,125,31,13,Ink,true);
+                ghost=Card(surface,0,0,dragging,true);ghost.IsHitTestVisible=false;
+            }
+            int to=ZoneOf(pt);
             for(int i=0;i<4;i++){
                 zoneBG[i].BorderBrush=B(ZoneInk(i));
-                zoneBG[i].BorderThickness=new Thickness(ZoneOf(pt)==i?1.5:0);
+                zoneBG[i].BorderThickness=new Thickness(to==i?1.5:0);
             }
+            guides.Visibility=to<0?Visibility.Hidden:Visibility.Visible;
+            ghost.Opacity=to<0?.5:1;
+            if(to<0){Canvas.SetLeft(ghost,pt.X-offsetX);Canvas.SetTop(ghost,pt.Y-offsetY);return;}
+            Point at=DropPosition(dragging,to,pt);
+            double x=ZoneX(to)+ListX+at.X,y=ZoneY(to)+ListY+1+at.Y-matrixOffsets[to];
+            Canvas.SetLeft(ghost,x);Canvas.SetTop(ghost,y);
+            double midX=x+ghost.Width/2,midY=y+CardH/2;
+            xGuide.X1=xGuide.X2=midX;xGuide.Y1=AxisY;xGuide.Y2=midY;
+            yGuide.X1=AxisX;yGuide.X2=midX;yGuide.Y1=yGuide.Y2=midY;
+            Canvas.SetLeft(xMark,midX-3);Canvas.SetTop(yMark,midY-3);
         }
         void DropCard(Point p){
             Entry item=dragging;
             bool moved=ghost!=null;int to=ZoneOf(p);
             ResetDrag();
-            if(!moved){Edit(item,item.Zone);return;}
+            if(!moved){
+                if(offsetX<CheckW)Finish(item);
+                else if(item.HasSteps&&offsetX>=CardWidth(item)-StepWidth)QuickSteps(item);
+                else Edit(item,item.Zone);
+                return;
+            }
             if(to<0)return;
+            Point target=DropPosition(item,to,p);
             int source=item.Zone;item.Zone=to;
-            item.X=p.X-offsetX-ZoneX(to)-ListX;
-            item.Y=Limit(p.Y-offsetY-ZoneY(to)-ListY-1,0,ListH-CardHeight(item)-2)+matrixOffsets[to];
+            item.X=target.X;item.Y=target.Y;
             Arrange(to,item);if(source!=to)Arrange(source);
             Commit();
         }
@@ -233,8 +216,9 @@ namespace Shiguang
             if(dragging==null)return;
             dragging=null;
             if(ghost!=null)surface.Children.Remove(ghost);
+            if(guides!=null)surface.Children.Remove(guides);
             if(origin!=null){origin.Opacity=1;origin.ReleaseMouseCapture();}
-            ghost=null;origin=null;
+            ghost=null;origin=null;guides=null;xGuide=yGuide=null;xMark=yMark=null;
             foreach(Border q in zoneBG)if(q!=null)q.BorderThickness=new Thickness(0);
         }
         void CompletedRow(Canvas row,Entry item,string matchedDetail=null){

@@ -36,6 +36,7 @@ namespace Shiguang
         [DataMember] public FocusSession Timer=new FocusSession();
         [DataMember] public List<Entry> Items=new List<Entry>();
         [DataMember] public int Theme=0,Size=1,Tab=0;
+        [DataMember] public bool FreeLayout=true;
         [DataMember] public bool Always=false,Locked=false,Positioned=false;
         [DataMember] public double Left,Top;
         public List<Entry> Ringing(DateTime now) { return Items.Where(i=>i.Ring(now)).OrderBy(i=>i.When).ToList(); }

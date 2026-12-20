@@ -105,6 +105,7 @@ namespace Shiguang
             if(panel=="months")MonthPanel();
             if(panel=="lists")Lists();
             if(panel=="alerts")AlertPanel();
+            if(panel=="basket")Basket();
 
             SetTime(now);
             if(previous!=null){

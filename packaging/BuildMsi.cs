@@ -9,8 +9,9 @@ using System.Text;
 
 internal static class BuildMsi
 {
-    const string Product = "拾光计划", Version = "1.3.0";
-    const string ProductCode = "{409F9188-6681-421F-942F-E398B71AD81F}";
+    const string Product = "拾光计划", Version = "1.4.0";
+    const string ProductCode = "{28483598-D0DB-4C7E-9F57-C382836222B6}";
+    const string Product130 = "{409F9188-6681-421F-942F-E398B71AD81F}";
     const string Product120 = "{37F879E6-03CD-404A-8127-D192BA5A8557}";
     const string Product110 = "{75B62A01-24C1-4436-8C4F-99448EA0946C}";
     const string Product100 = "{579CF365-2B10-43FF-82CC-C0C2E11A3457}";
@@ -314,6 +315,8 @@ internal static class BuildMsi
             Console.WriteLine("Detected the installed 1.1.0 MSI for upgrade.");
         if (detected.Contains(Product120))
             Console.WriteLine("Detected the installed 1.2.0 MSI for upgrade.");
+        if (detected.Contains(Product130))
+            Console.WriteLine("Detected the installed 1.3.0 MSI for upgrade.");
         session.Property["SG_PREVIOUS"] = "";
         session.Property["SG_NEWER"] = "";
         foreach (string action in new[] { "CostInitialize", "FileCost", "CostFinalize" }) {
@@ -348,14 +351,14 @@ internal static class BuildMsi
         session.Property["SG_NEWER"] = "{11111111-1111-1111-1111-111111111111}";
         if (session.EvaluateCondition(SupportedVersion) != 0) throw new InvalidDataException("Downgrade allowed");
         session.Property["SG_NEWER"] = "";
-        foreach (string previous in new[] { Product110, Product120, Product110 + ";" + Product120 }) {
+        foreach (string previous in new[] { Product110, Product120, Product130, Product110 + ";" + Product120 + ";" + Product130 }) {
             session.Property["SG_PREVIOUS"] = previous;
             if (session.EvaluateCondition(Upgrading) != 1 || session.EvaluateCondition(SupportedVersion) != 1 ||
                 session.EvaluateCondition(InspectStartup) != 0 || session.EvaluateCondition(UseRunKey) != 0 ||
                 session.EvaluateCondition(RestoreStartup) != 0)
                 throw new InvalidDataException("Upgrade must leave the existing Run entry alone for " + previous);
         }
-        session.Property["SG_PREVIOUS"] = Product110 + ";" + Product100 + ";" + Product120;
+        session.Property["SG_PREVIOUS"] = Product110 + ";" + Product100 + ";" + Product120 + ";" + Product130;
         if (session.EvaluateCondition(RestoreStartup) != 1)
             throw new InvalidDataException("1.0.0 missing from multiple product detection");
         session.Property["SG_PREVIOUS"] = Product100;

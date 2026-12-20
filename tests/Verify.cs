@@ -128,7 +128,7 @@ namespace Shiguang
                 if(j==2)a.Schedule(Now.AddDays(1),3,Now);
                 if(j==5)a.Schedule(Now.AddHours(3),0,Now.AddHours(-3));
                 if(j==7)a.Schedule(Now.Date.AddDays(7).AddHours(10),4,Now.AddDays(-1));
-                a.Y=NextCardY(a);state.Items.Add(a);
+                a.Y=-1;state.Items.Add(a);Arrange(a.Zone,a);
             }
             RefreshTime();Build();Shot("mixed");
             var timed=state.Items[0];dragging=timed;ghost=Area(surface,0,0,60,44);offsetX=5;offsetY=6;
@@ -136,8 +136,7 @@ namespace Shiguang
             Assert(timed.Zone==3&&timed.Timed&&timed.Repeat==1,"timed drag retains schedule");
             var many=Enumerable.Range(0,35).Select(i=>new Entry{Text="混合 "+i,When=i%2==0?Now.AddDays(i+1).Ticks:0,Y=i*3}).ToList();
             ArrangeZone(many,many[13]);
-            var sorted=many.OrderBy(i=>i.Y).ToArray();
-            Assert(sorted.Skip(1).Select((i,k)=>i.Y>=sorted[k].Y+CardHeight(sorted[k])).All(b=>b),"crowded mixed height layout has no overlaps");
+            Assert(Separate(many),"crowded timed and untimed cards have no overlaps");
             Tap(295,147);Shot("schedulelist");Panel("");
             state.Tab=0;SelectDate(Now.Date.AddDays(7));Shot("projected");
             Assert(editor==null&&!HasButton(85,421),"calendar projection has no editing target");
@@ -236,7 +235,7 @@ namespace Shiguang
             Edit(from,3);DeleteConfirm();CloseEditor();Assert(state.Items.Contains(from),"cancel delete");CloseEditor();
             var many=Enumerable.Range(0,28).Select(i=>new Entry{Text="拥挤测试 "+i,X=18,Y=0}).ToList();
             ArrangeZone(many,many[5]);
-            Assert(many.SelectMany(a1=>many.Select(a2=>a2==a1||Math.Abs(a2.Y-a1.Y)>=Pitch-1)).All(v=>v),"overlap handling for long lists");
+            Assert(Separate(many),"overlap handling for long lists");
             state.Tab=0;SelectDate(new DateTime(2027,5,31));Shot("sixrows");
             Tap(65,147);Assert(panel=="months","year & month jump");Shot("months");
             SelectDate(new DateTime(2028,2,29));StepMonth(1);Assert(selected.Month==3,"leap day");
@@ -280,7 +279,7 @@ namespace Shiguang
             testClock=new DateTime(2027,2,28,10,43,0);RefreshTime();
             Assert(alert&&editor.Picker!=null&&editor.Body.Text=="别丢掉我","new alert keeps picker and draft");
             DismissPicker();CloseEditor();Finish(firstAlarm);
-            Panel("");TestSchedules();TestExtras();
+            Panel("");TestSchedules();TestExtras();TestMatrix();TestHarvest();
             state.Items.Clear();testClock=new DateTime(2026,12,19,8,2,3);selected=Now.Date;
             RefreshTime();Build();
             Width=(W+Pad*2)*factors[0];Height=(H+Pad*2)*factors[0];Shot("small");

@@ -20,12 +20,12 @@ namespace Shiguang
             Tap(240,389);
             var plan=state.Items.Single();
             Assert(plan.StepSummary=="1/4"&&!plan.Timed,"save untimed checklist");
-            Tap(144,207);Assert(stepDraft!=null&&stepDraft.Direct,"progress chip opens quick checklist");
+            Tap(79,203);Assert(stepDraft!=null&&stepDraft.Direct,"progress chip opens quick checklist");
             Tap(48,250);Shot("quicksteps");Tap(260,440);
             Assert(plan.StepSummary=="2/4","save progress without completing plan");
-            Tap(144,207);Tap(48,291);Tap(65,443);
+            Tap(79,203);Tap(48,291);Tap(65,443);
             Assert(plan.StepSummary=="2/4","cancel keeps original steps");
-            Tap(30,208);Assert(stepDraft!=null&&!plan.Done,"protect unfinished steps");
+            Tap(24,203);Assert(stepDraft!=null&&!plan.Done,"protect unfinished steps");
             Tap(150,437);Assert(plan.Done&&plan.StepsDone==4,"finish whole plan explicitly");
             Finish(plan);
             plan.Steps[0].Done=plan.Steps[1].Done=false;
