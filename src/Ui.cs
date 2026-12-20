@@ -15,7 +15,9 @@ namespace Shiguang
     partial class Widget
     {
         const int White=0xffffff, Clear=-1;
-        static readonly FontFamily BodyFont=new FontFamily("Microsoft YaHei UI, Segoe UI");
+        static readonly FontFamily ChineseFont=new FontFamily("Microsoft YaHei UI, Segoe UI");
+        static readonly FontFamily EnglishFont=new FontFamily("Segoe UI, Microsoft YaHei UI");
+        FontFamily BodyFont {get{return En?EnglishFont:ChineseFont;}}
         static readonly FontFamily NumberFont=new FontFamily("Segoe UI");
         int Ink {get{return alert?0x60272c:state.Theme==1?0x233e3a:0x203852;}}
         int Muted {get{return alert?0x95575a:state.Theme==1?0x607b73:0x647c93;}}
@@ -45,11 +47,11 @@ namespace Shiguang
         static Border RectAt(Canvas p,double x,double y,double w,double h,int color,double radius=0,int alpha=255,int edge=Clear){
             return At(p,new Border{Background=B(color,alpha),CornerRadius=new CornerRadius(radius),BorderBrush=B(edge),BorderThickness=new Thickness(edge==Clear?0:1)},x,y,w,h);
         }
-        static TextBlock Text(string str,double size,int color,bool bold=false,TextAlignment align=TextAlignment.Left){
+        TextBlock Text(string str,double size,int color,bool bold=false,TextAlignment align=TextAlignment.Left){
             return new TextBlock{Text=str,FontFamily=BodyFont,Foreground=B(color),FontSize=size,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,
                 TextTrimming=TextTrimming.CharacterEllipsis,TextAlignment=align,VerticalAlignment=VerticalAlignment.Center};
         }
-        static TextBlock Label(Canvas p,string str,double x,double y,double w,double h,double size,int color,bool bold=false,TextAlignment align=TextAlignment.Left){
+        TextBlock Label(Canvas p,string str,double x,double y,double w,double h,double size,int color,bool bold=false,TextAlignment align=TextAlignment.Left){
             var t=Text(str,size,color,bold,align);
             At(p,new Border{Child=t,IsHitTestVisible=false},x,y,w,h);
             return t;

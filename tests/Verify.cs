@@ -15,7 +15,7 @@ namespace Shiguang
         [STAThread] public static int Main(){
             try{
                 var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
-                var w=new Widget(new State(),null);
+                var w=new Widget(new State{Language=1},null);
                 w.Test();
                 w.Close();app.Shutdown();return 0;
             }catch(Exception ex){Console.WriteLine(ex.ToString());return 1;}
@@ -64,7 +64,7 @@ namespace Shiguang
             // Real plan editor, persisted weekly rule, and retained text on a mode switch.
             Tap(72,233);editor.Body.Text="周报归档";Tap(210,339);
             Tap(228,405);Assert(editor.Repeat==3,"weekly option selected");
-            Shot("weekly");
+            Shot("weeklyRule");
             Tap(98,256);Tap(208,339);Assert(editor.Repeat==3&&editor.Body.Text=="周报归档","draft retained during mode switches");
             Tap(236,467);
             var weekly=state.Items.Single();
@@ -260,6 +260,7 @@ namespace Shiguang
             Assert((style&0x80020)==0x80020 && key!=null && key.IsVisible,"locked main window layered+transparent, independent key active");
             Assert((Native.GetWindowLong(Native.Handle(key),-20)&0x20)==0,"key remains interactive");
             Lock(false);Assert((Native.GetWindowLong(Native.Handle(this),-20)&0x20)==0 && !key.IsVisible,"unlock restores hit testing");
+            TestMiniLock(behind,pbody,pkey);
             behind.Close();
             var disk=new LocalStore(System.IO.Path.Combine(Environment.CurrentDirectory,"build","sampledata"));
             disk.Save(state);var reload=disk.Load();Assert(reload.Items.Count==state.Items.Count && reload.Items.Last().Text=="明年见"&&reload.Items.Last().Done,"JSON roundtrip");
@@ -279,7 +280,7 @@ namespace Shiguang
             testClock=new DateTime(2027,2,28,10,43,0);RefreshTime();
             Assert(alert&&editor.Picker!=null&&editor.Body.Text=="别丢掉我","new alert keeps picker and draft");
             DismissPicker();CloseEditor();Finish(firstAlarm);
-            Panel("");TestSchedules();TestExtras();TestMatrix();TestHarvest();
+            Panel("");TestSchedules();TestExtras();TestMatrix();TestHarvest();TestClock15();TestWeekly();
             state.Items.Clear();testClock=new DateTime(2026,12,19,8,2,3);selected=Now.Date;
             RefreshTime();Build();
             Width=(W+Pad*2)*factors[0];Height=(H+Pad*2)*factors[0];Shot("small");

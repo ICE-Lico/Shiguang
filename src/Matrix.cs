@@ -10,7 +10,9 @@ namespace Shiguang
 {
     partial class Widget
     {
-        static readonly string[] zones={"重要且紧急","重要不紧急","紧急不重要","不重要不紧急"};
+        static readonly string[] zonesZh={"重要且紧急","重要不紧急","紧急不重要","不重要不紧急"};
+        static readonly string[] zonesEn={"Important & urgent","Important only","Urgent only","Neither"};
+        string[] zones {get{return En?zonesEn:zonesZh;}}
         static readonly int[] back={0xffede7,0xe3f2ff,0xfff3d5,0xe9f4e9};
         static readonly int[] tones={0xb54b38,0x276b9c,0x926215,0x41735d};
         static readonly int[] dots={0xf07b62,0x4f9ee0,0xf2ae34,0x64ad83};
@@ -30,37 +32,38 @@ namespace Shiguang
         void Axes(){
             const double top=Head+27;
             RectAt(surface,AxisX-.8,top,1.6,Foot-24-top,Muted,1,185);
-            RectAt(surface,54,AxisY-.8,W-101,1.6,Muted,1,185);
+            double left=En?76:54,right=En?W-60:W-47;
+            RectAt(surface,left,AxisY-.8,right-left,1.6,Muted,1,185);
             Glyph(surface,"up",AxisX-9,top-6,18,Muted,2.3);
-            Glyph(surface,"right",W-59,AxisY-9,18,Muted,2.3);
+            Glyph(surface,"right",right-12,AxisY-9,18,Muted,2.3);
             RectAt(surface,AxisX-3,AxisY-3,6,6,Muted,3);
-            Label(surface,"重要",AxisX-32,Head+3,64,22,12,Ink,true,TextAlignment.Center);
-            Label(surface,"不重要",AxisX-35,Foot-23,70,21,11,Muted,false,TextAlignment.Center);
-            Label(surface,"不紧急",8,AxisY-11,44,22,11,Muted,false,TextAlignment.Center);
-            Label(surface,"紧急",W-44,AxisY-11,35,22,12,Ink,true,TextAlignment.Center);
+            Label(surface,L("重要","Important"),AxisX-32,Head+3,64,22,12,Ink,true,TextAlignment.Center);
+            Label(surface,L("不重要","Not important"),AxisX-50,Foot-23,100,21,11,Muted,false,TextAlignment.Center);
+            Label(surface,L("不紧急","Not urgent"),8,AxisY-11,left-10,22,11,Muted,false,TextAlignment.Center);
+            Label(surface,L("紧急","Urgent"),right+3,AxisY-11,W-right-12,22,12,Ink,true,TextAlignment.Center);
         }
         void MatrixPage(){
-            Label(surface,"四象限",16,Head+3,80,34,17,Ink,true);
+            Label(surface,L("四象限","Priorities"),16,Head+3,110,34,17,Ink,true);
             Axes();
             int count=state.Items.Count(i=>i.Done);
-            var lists=Hit(surface,265,Head+7,75,28,"搜索计划 (Ctrl+F) · 已完成 "+count+" 项",()=>Panel("lists"),Pale,9);
+            var lists=Hit(surface,265,Head+7,75,28,L("搜索计划 (Ctrl+F) · 已完成 "+count+" 项","Search tasks (Ctrl+F) · "+count+" done"),()=>Panel("lists"),Pale,9);
             Glyph((Canvas)lists.Content,"done",12,6,16,Accent);
-            Label((Canvas)lists.Content,"清单",34,0,35,28,12.5,Accent,true);
+            Label((Canvas)lists.Content,L("清单","List"),34,0,35,28,12.5,Accent,true);
             for(int idx=0;idx<4;++idx){
                 int z=idx;
                 var quad=Area(surface,ZoneX(z),ZoneY(z),QuadW,QuadH);
                 var bg=zoneBG[z]=RectAt(quad,0,0,QuadW,QuadH,ZoneBg(z));
                 bg.CornerRadius=new CornerRadius(z==1?15:6,z==0?15:6,z==2?15:6,z==3?15:6);
                 RectAt(quad,10,12,7,7,alert?Accent:dots[z],3.5);
-                Label(quad,zones[z],23,0,106,30,12.6,ZoneInk(z),true);
-                IconButton(quad,128,1,28,28,"plus",ZoneInk(z),"添加计划",()=>Edit(null,z),Clear,9,16);
+                Label(quad,zones[z],En?20:23,0,En?112:106,30,En?11.5:12.6,ZoneInk(z),true);
+                IconButton(quad,128,1,28,28,"plus",ZoneInk(z),L("添加计划","Add task"),()=>Edit(null,z),Clear,9,16);
                 var entries=state.Zone(z).ToList();
                 if(entries.Count==0){
                     matrixOffsets[z]=0;
-                    var prompt=Hit(quad,ListX,ListY,ListW,ListH,"在此添加计划",()=>Edit(null,z));
+                    var prompt=Hit(quad,ListX,ListY,ListW,ListH,L("在此添加计划","Add a task here"),()=>Edit(null,z));
                     var c=(Canvas)prompt.Content;
                     Glyph(c,"plus",66,23,19,ZoneInk(z),1.6);
-                    Label(c,"添加计划",0,45,ListW,20,11.5,ZoneInk(z),false,TextAlignment.Center);
+                    Label(c,L("添加计划","Add task"),0,45,ListW,20,11.5,ZoneInk(z),false,TextAlignment.Center);
                     c.Opacity=.62;
                 }else{
                     ArrangeZone(entries,null);
@@ -101,9 +104,16 @@ namespace Shiguang
         const double CheckW=18, StepWidth=23;
         static string CardTitle(string text){
             var it=System.Globalization.StringInfo.GetTextElementEnumerator(text.Replace('\n',' ').Replace('\r',' ').Trim());
+            // Fit a short English word in the space of three full-width glyphs.
             string name="";
-            for(int n=0;n<3 && it.MoveNext();n++)name+=it.GetTextElement();
-            return name;
+            bool narrow=true;
+            for(int n=0;n<6 && it.MoveNext();n++){
+                string part=it.GetTextElement();
+                if(part.Length!=1||part[0]>127)narrow=false;
+                if(n>=3&&(!narrow||char.IsWhiteSpace(part[0])))break;
+                name+=part;
+            }
+            return name.TrimEnd();
         }
         void CardLabel(Canvas c,string text,double x,double w,double size,int color,bool counter){
             var caption=Text(text,size,color,counter,TextAlignment.Center);
@@ -124,19 +134,19 @@ namespace Shiguang
                     cardBrushes[i]=brush=new SolidColorBrush(CardTint(i,Now));
                 bg.Background=brush;
             }
-            string tip=i.Text+(i.Timed?i.Due.ToString("\nyyyy年M月d日  HH:mm"):"")+
-                (i.Repeat!=0?"  ·  "+Entry.Rules[i.Repeat]:"")+(i.HasSteps?"\n子任务  "+i.StepSummary:"");
+            string tip=i.Text+(i.Timed?"\n"+DateLabel(i.Due,"yyyy年M月d日  HH:mm","MMM d, yyyy  HH:mm"):"")+
+                (i.Repeat!=0?"  ·  "+Rule(i.Repeat):"")+(i.HasSteps?L("\n子任务  ","\nSubtasks  ")+i.StepSummary:"");
             if(!floats){
                 c.Cursor=Cursors.Hand;
-                c.ToolTip=tip+"\n单击编辑，拖动调整位置";
+                c.ToolTip=tip+L("\n单击编辑，拖动调整位置","\nClick to edit, drag to move");
                 ToolTipService.SetInitialShowDelay(c,360);
-                Hit(c,0,0,CheckW,CardH,"完成「"+i.Text+"」",()=>Finish(i),Clear,7);
+                Hit(c,0,0,CheckW,CardH,L("完成「"+i.Text+"」","Mark “"+i.Text+"” as done"),()=>Finish(i),Clear,7);
             }
             RectAt(c,4,5,12,12,Clear,6,255,Muted).IsHitTestVisible=false;
             CardLabel(c,CardTitle(i.Text),CheckW,c.Width-(i.HasSteps?StepWidth+1:5)-CheckW,11.5,Ink,false);
             if(i.HasSteps){
                 double left=c.Width-StepWidth;
-                if(!floats)Hit(c,left,0,StepWidth,CardH,tip+"\n勾选子任务",()=>QuickSteps(i),Clear,6);
+                if(!floats)Hit(c,left,0,StepWidth,CardH,tip+L("\n勾选子任务","\nUpdate subtasks"),()=>QuickSteps(i),Clear,6);
                 RectAt(c,left,3,StepWidth-2,16,i.Timed?White:Pale,5,i.Timed?162:255).IsHitTestVisible=false;
                 CardLabel(c,i.StepSummary,left,StepWidth-2,10.5,Accent,true);
             }
@@ -224,28 +234,31 @@ namespace Shiguang
         void CompletedRow(Canvas row,Entry item,string matchedDetail=null){
             double w=row.Width;
             string detail=zones[item.Zone]+(item.HasSteps?"  "+item.StepSummary:"");
-            if(item.Timed)detail+="  ·  "+item.Due.ToString(item.Due.Year==Now.Year?"M/d HH:mm":"yyyy/M/d HH:mm");
+            if(item.Timed){
+                bool sameYear=item.Due.Year==Now.Year;
+                detail+=L("  ·  "," · ")+DateLabel(item.Due,sameYear?"M/d HH:mm":"yyyy/M/d HH:mm",sameYear?"MMM d HH:mm":"MMM d, yyyy HH:mm");
+            }
             Canvas body;
             if(item.History){
                 Glyph(row,"repeat",6,16,17,Muted);
                 body=Area(row,32,0,w-64,row.Height);
                 body.Background=Brushes.Transparent;
-                body.ToolTip=item.Text+"\n重复计划的完成记录";
-                IconButton(row,w-32,8,32,32,"trash",Muted,"删除这次完成记录",()=>{
+                body.ToolTip=item.Text+L("\n重复计划的完成记录","\nCompleted occurrence of a recurring task");
+                IconButton(row,w-32,8,32,32,"trash",Muted,L("删除这次完成记录","Delete this entry"),()=>{
                     row.Children.Clear();
                     Label(row,item.Text,4,3,w-123,23,13,Ink,true);
-                    Label(row,"只删除这次完成记录？",4,25,w-123,19,11.5,Muted);
-                    Word(row,w-116,8,54,33,"取消",()=>{row.Children.Clear();CompletedRow(row,item,matchedDetail);},Ink,Edge,12);
-                    Word(row,w-57,8,54,33,"删除",()=>{state.Items.Remove(item);Commit();},White,0xb94236,12);
+                    Label(row,L("只删除这次完成记录？","Delete just this entry?"),4,25,w-123,19,11.5,Muted);
+                    Word(row,w-116,8,54,33,L("取消","Cancel"),()=>{row.Children.Clear();CompletedRow(row,item,matchedDetail);},Ink,Edge,12);
+                    Word(row,w-57,8,54,33,L("删除","Delete"),()=>{state.Items.Remove(item);Commit();},White,0xb94236,12);
                 },Clear,8,15);
             }else{
                 Check(row,0,10,item);
-                var edit=Hit(row,32,0,w-32,row.Height,item.Text+" · 编辑计划",()=>Edit(item,item.Zone));
+                var edit=Hit(row,32,0,w-32,row.Height,item.Text+L(" · 编辑计划"," · Edit task"),()=>Edit(item,item.Zone));
                 body=(Canvas)edit.Content;
                 Glyph(body,"edit",body.Width-23,17,15,Muted);
             }
             Label(body,item.Text,2,3,w-70,23,13,Ink,true);
-            Label(body,matchedDetail??detail,2,25,w-70,19,11.5,ZoneInk(item.Zone));
+            PlanDetail(body,2,w-70,19,detail,matchedDetail,ZoneInk(item.Zone));
         }
     }
 }

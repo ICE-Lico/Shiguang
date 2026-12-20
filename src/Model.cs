@@ -13,6 +13,8 @@ namespace Shiguang
         // Wall-clock minutes are deliberately local. Changing zones keeps a 9 am reminder at 9 am.
         [DataMember] public long When;
         [DataMember] public bool Done;
+        // Local completion time. v1.4 and earlier have no reliable completion timestamp.
+        [DataMember(EmitDefaultValue=false)] public long CompletedAt;
         [DataMember] public int Zone;
         [DataMember] public double X, Y;
         public DateTime Due { get { return new DateTime(When); } set { When=value.Ticks; } }
@@ -37,6 +39,9 @@ namespace Shiguang
         [DataMember] public List<Entry> Items=new List<Entry>();
         [DataMember] public int Theme=0,Size=1,Tab=0;
         [DataMember] public bool FreeLayout=true;
+        [DataMember] public bool Mini;
+        [DataMember] public int Language=SystemLanguage;
+        public static int SystemLanguage {get{return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?1:2;}}
         [DataMember] public bool Always=false,Locked=false,Positioned=false;
         [DataMember] public double Left,Top;
         public List<Entry> Ringing(DateTime now) { return Items.Where(i=>i.Ring(now)).OrderBy(i=>i.When).ToList(); }
@@ -51,17 +56,20 @@ namespace Shiguang
         public void Complete(Entry item,DateTime now){
             if(item.History)return;
             if(!item.Done)item.SetSteps(true);
-            if(item.Done||item.Repeat==0){item.Done=!item.Done;return;}
+            if(item.Done||item.Repeat==0){
+                item.Done=!item.Done;item.CompletedAt=item.Done?now.Ticks:0;return;
+            }
             // Keep a distinct, read-only occurrence. The live card stays in its quadrant.
             var next=item.Next(now>item.Due?now:item.Due);
-            if(!next.HasValue){item.Done=true;return;}
-            Items.Add(new Entry{Text=item.Text,Zone=item.Zone,Due=item.Due,Repeat=item.Repeat,Done=true,History=true,Steps=item.CopySteps()});
+            if(!next.HasValue){item.Done=true;item.CompletedAt=now.Ticks;return;}
+            Items.Add(new Entry{Text=item.Text,Zone=item.Zone,Due=item.Due,Repeat=item.Repeat,Done=true,History=true,CompletedAt=now.Ticks,Steps=item.CopySteps()});
             item.SetSteps(false);
             item.Started=now.Ticks;item.Nominal=next.Value.Ticks;item.Due=next.Value;
         }
         public IEnumerable<Entry> Zone(int z){return Items.Where(i=>!i.Done && i.Zone==z);}
         public void Validate(){
             Theme=Math.Max(0,Math.Min(2,Theme)); Size=Math.Max(0,Math.Min(2,Size)); Tab=Tab>=0&&Tab<=2?Tab:0;
+            if(Language!=1&&Language!=2)Language=1; // Existing profiles used Chinese.
             if(Timer==null)Timer=new FocusSession();
             if(Items==null) throw new InvalidDataException();
             Items.RemoveAll(i=>i==null||string.IsNullOrWhiteSpace(i.Text));
@@ -71,6 +79,7 @@ namespace Shiguang
                 if(i.When<0 || i.When>DateTime.MaxValue.Ticks) throw new InvalidDataException();
                 if(!i.Timed||i.Repeat<0||i.Repeat>4)i.Repeat=0;
                 if(i.History)i.Done=true;
+                if(!i.Done||i.CompletedAt<0||i.CompletedAt>DateTime.MaxValue.Ticks)i.CompletedAt=0;
                 if(i.Nominal<=0||i.Nominal>DateTime.MaxValue.Ticks)i.Nominal=i.When;
                 if(i.MonthDay<1||i.MonthDay>31)i.MonthDay=i.Due.Day;
                 if(double.IsNaN(i.X)||double.IsInfinity(i.X)) i.X=0;

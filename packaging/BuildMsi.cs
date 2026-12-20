@@ -9,8 +9,9 @@ using System.Text;
 
 internal static class BuildMsi
 {
-    const string Product = "拾光计划", Version = "1.4.0";
-    const string ProductCode = "{28483598-D0DB-4C7E-9F57-C382836222B6}";
+    const string Product = "拾光计划 · Shiguang", Version = "1.5.0";
+    const string ProductCode = "{A826BA09-86D8-45EE-9347-D0F1E17615F1}";
+    const string Product140 = "{28483598-D0DB-4C7E-9F57-C382836222B6}";
     const string Product130 = "{409F9188-6681-421F-942F-E398B71AD81F}";
     const string Product120 = "{37F879E6-03CD-404A-8127-D192BA5A8557}";
     const string Product110 = "{75B62A01-24C1-4436-8C4F-99448EA0946C}";
@@ -91,7 +92,7 @@ internal static class BuildMsi
         Import("_ForceCodepage", "\r\n\r\n936\t_ForceCodepage\r\n");
         dynamic summary = Db.SummaryInformation[20];
         summary.Property[1] = 936;
-        summary.Property[2] = "安装程序";
+        summary.Property[2] = "安装程序 / Installer";
         summary.Property[3] = Product;
         summary.Property[4] = Product;
         summary.Property[7] = "Intel;2052";
@@ -176,7 +177,7 @@ internal static class BuildMsi
         Add("Upgrade", UpgradeCode, "1.0.0", Version, null, 256, null, "SG_PREVIOUS");
         Add("Upgrade", UpgradeCode, Version, null, null, 258, null, "SG_NEWER");
         Table("LaunchCondition", 1, "Condition:s255 Description:l255");
-        Add("LaunchCondition", SupportedVersion, "已安装相同或更高版本的拾光计划，无需重复安装。");
+        Add("LaunchCondition", SupportedVersion, "已安装相同或更高版本的拾光计划，无需重复安装。\r\nThis version of Shiguang or a newer one is already installed.");
         foreach (string sequence in new[] { "InstallUISequence", "InstallExecuteSequence" }) {
             Add(sequence, "FindRelatedProducts", "NOT Installed", 25);
             Add(sequence, "LaunchConditions", null, 100);
@@ -254,45 +255,70 @@ internal static class BuildMsi
         Add("Binary", "AppIcon", new FileInfo(Icon));
         Table("TextStyle", 1, "TextStyle:s72 FaceName:s32 Size:i2 Color:I4 StyleBits:I2");
         Add("TextStyle", "NormalFont", "Microsoft YaHei UI", 9, null, 0);
+        Add("TextStyle", "EnglishFont", "Segoe UI", 9, null, 0);
         Add("TextStyle", "HeaderFont", "Microsoft YaHei UI", 13, 0x594322, 1);
         Table("Dialog", 1, "Dialog:s72 HCentering:i2 VCentering:i2 Width:i2 Height:i2 Attributes:I4 Title:L128 Control_First:s50 Control_Default:S50 Control_Cancel:S50");
         Table("Control", 2, "Dialog_:s72 Control:s50 Type:s20 X:i2 Y:i2 Width:i2 Height:i2 Attributes:I4 Property:S50 Text:L0 Control_Next:S50 Help:L50");
         Table("ControlEvent", 5, "Dialog_:s72 Control_:s50 Event:s50 Argument:s255 Condition:S255 Ordering:I2");
-        Dialog("Welcome", "安装拾光计划", "将为当前用户安装 [ProductName] [ProductVersion]，并在桌面和开始菜单创建快捷方式。",
-            "安装位置  [INSTALLFOLDER]", "Install", "Cancel");
-        Button("Welcome", "Install", "安装", 171, "Cancel", "Return");
-        Button("Welcome", "Cancel", "取消", 241, "Install", "Exit");
-        Dialog("UpdateWelcome", "更新拾光计划", "已检测到旧版。更新至 [ProductVersion] 会保留你的计划、设置和开机启动选择。",
-            "更新前，请先从系统托盘退出拾光计划。", "Update", "Cancel");
-        Button("UpdateWelcome", "Update", "更新", 171, "Cancel", "Return");
-        Button("UpdateWelcome", "Cancel", "取消", 241, "Update", "Exit");
-        Dialog("Maintenance", "管理拾光计划", "修复可恢复程序文件和快捷方式。卸载后，个人计划和设置仍会保留。",
-            "操作前，请先从系统托盘退出拾光计划。", "Repair", "Cancel");
-        Button("Maintenance", "Repair", "修复", 101, "Remove", "Return");
-        Button("Maintenance", "Remove", "卸载", 171, "Cancel", "Return");
-        Button("Maintenance", "Cancel", "取消", 241, "Repair", "Exit");
+        Dialog("Welcome", "安装拾光计划 / Install Shiguang",
+            "为当前用户安装 [ProductVersion]，并在桌面和开始菜单创建快捷方式。",
+            "Install [ProductVersion] for your Windows account and add shortcuts to the desktop and Start menu.",
+            "安装位置 / Install location\r\n[INSTALLFOLDER]", "Install", "Cancel");
+        Button("Welcome", "Install", "安装 / Install", 1, "Cancel", "Return");
+        Button("Welcome", "Cancel", "取消 / Cancel", 2, "Install", "Exit");
+
+        const string exitFirst = "请先从系统托盘退出拾光计划。\r\nQuit Shiguang from the system tray first.";
+        Dialog("UpdateWelcome", "更新拾光计划 / Update Shiguang",
+            "更新至 [ProductVersion] 会保留你的计划、专注记录、设置和开机启动选项。",
+            "Update to [ProductVersion] and keep your tasks, focus history, settings and startup preference.",
+            exitFirst, "Update", "Cancel");
+        Button("UpdateWelcome", "Update", "更新 / Update", 1, "Cancel", "Return");
+        Button("UpdateWelcome", "Cancel", "取消 / Cancel", 2, "Update", "Exit");
+
+        Dialog("Maintenance", "管理拾光计划 / Manage Shiguang",
+            "修复可恢复程序文件和快捷方式。卸载时将保留你的个人数据。",
+            "Repair restores program files and shortcuts. Uninstall keeps your personal data on this PC.",
+            exitFirst, "Repair", "Cancel");
+        Button("Maintenance", "Repair", "修复 / Repair", 0, "Remove", "Return");
+        Button("Maintenance", "Remove", "卸载 / Uninstall", 1, "Cancel", "ConfirmRemove", "NewDialog");
+        Button("Maintenance", "Cancel", "取消 / Cancel", 2, "Repair", "Exit");
         Add("ControlEvent", "Maintenance", "Repair", "ReinstallMode", "omus", "1", 1);
         Add("ControlEvent", "Maintenance", "Repair", "Reinstall", "ALL", "1", 2);
-        Add("ControlEvent", "Maintenance", "Remove", "Remove", "ALL", "1", 1);
-        Dialog("Complete", "拾光计划已就绪", "双击桌面上的「拾光计划」即可打开。你也可以从开始菜单启动。",
-            "需要接收提醒时，请保持程序运行。", "Finish", "Finish");
-        Button("Complete", "Finish", "完成", 241, "Finish", "Return");
+
+        // Enter goes back by default. Only the explicit confirmation issues Remove.
+        Dialog("ConfirmRemove", "卸载拾光计划 / Uninstall Shiguang",
+            "确定要卸载程序并删除快捷方式吗？计划、专注记录和设置将保留在本机。",
+            "Remove the app and its shortcuts? Your tasks, focus history and settings will stay on this PC.",
+            "数据文件夹 / Data folder\r\n[LocalAppDataFolder]ShiguangPlanner", "Back", "Cancel");
+        Button("ConfirmRemove", "Back", "返回 / Back", 0, "Remove", "Maintenance", "NewDialog");
+        Button("ConfirmRemove", "Remove", "卸载 / Uninstall", 1, "Cancel", "Return");
+        Button("ConfirmRemove", "Cancel", "取消 / Cancel", 2, "Back", "Exit");
+        Add("ControlEvent", "ConfirmRemove", "Remove", "Remove", "ALL", "1", 1);
+
+        Dialog("Complete", "拾光计划已就绪 / Shiguang is ready",
+            "从桌面或开始菜单打开拾光计划，点击右上角的设置按钮即可切换语言。",
+            "Open Shiguang from the desktop or Start menu. To switch languages, open Settings in the top right.",
+            "需要接收提醒时，请保持程序运行。\r\nKeep Shiguang running to receive reminders.", "Finish", "Finish");
+        Button("Complete", "Finish", "完成 / Finish", 2, "Finish", "Return");
     }
 
-    static void Dialog(string id, string title, string message, string hint, string first, string cancel)
+    // Present both languages in the same MSI, independent of the user's regional settings.
+    static void Dialog(string id, string title, string zh, string en, string hint, string first, string cancel)
     {
-        Add("Dialog", id, 50, 50, 320, 163, 7, "[ProductName]", first, first, cancel);
+        Add("Dialog", id, 50, 50, 360, 215, 7, "[ProductName]", first, first, cancel);
         Add("Control", id, "Logo", "Icon", 16, 12, 32, 32, 0x700001, null, "AppIcon", null, null);
-        Add("Control", id, "Title", "Text", 58, 18, 246, 25, 3, null, @"{\HeaderFont}" + title, null, null);
-        Add("Control", id, "Message", "Text", 16, 54, 288, 28, 3, null, message, null, null);
-        Add("Control", id, "Hint", "Text", 16, 86, 288, 33, 3, null, hint, null, null);
-        Add("Control", id, "Rule", "Line", 0, 122, 320, 1, 1, null, null, null, null);
+        Add("Control", id, "Title", "Text", 58, 18, 286, 25, 3, null, @"{\HeaderFont}" + title, null, null);
+        Add("Control", id, "Message", "Text", 16, 53, 328, 29, 3, null, zh, null, null);
+        Add("Control", id, "English", "Text", 16, 84, 328, 39, 3, null, @"{\EnglishFont}" + en, null, null);
+        Add("Control", id, "Hint", "Text", 16, 128, 328, 39, 3, null, hint, null, null);
+        Add("Control", id, "Rule", "Line", 0, 171, 360, 1, 1, null, null, null, null);
     }
 
-    static void Button(string dialog, string id, string text, int x, string next, string result)
+    static void Button(string dialog, string id, string text, int column, string next, string result,
+        string action = "EndDialog")
     {
-        Add("Control", dialog, id, "PushButton", x, 132, 63, 20, 3, null, text, next, null);
-        Add("ControlEvent", dialog, id, "EndDialog", result, "1", 3);
+        Add("Control", dialog, id, "PushButton", 16 + 112 * column, 181, 104, 22, 3, null, text, next, null);
+        Add("ControlEvent", dialog, id, action, result, "1", 3);
     }
 
     static void Verify()
@@ -317,6 +343,8 @@ internal static class BuildMsi
             Console.WriteLine("Detected the installed 1.2.0 MSI for upgrade.");
         if (detected.Contains(Product130))
             Console.WriteLine("Detected the installed 1.3.0 MSI for upgrade.");
+        if (detected.Contains(Product140))
+            Console.WriteLine("Detected the installed 1.4.0 MSI for upgrade.");
         session.Property["SG_PREVIOUS"] = "";
         session.Property["SG_NEWER"] = "";
         foreach (string action in new[] { "CostInitialize", "FileCost", "CostFinalize" }) {
@@ -351,14 +379,15 @@ internal static class BuildMsi
         session.Property["SG_NEWER"] = "{11111111-1111-1111-1111-111111111111}";
         if (session.EvaluateCondition(SupportedVersion) != 0) throw new InvalidDataException("Downgrade allowed");
         session.Property["SG_NEWER"] = "";
-        foreach (string previous in new[] { Product110, Product120, Product130, Product110 + ";" + Product120 + ";" + Product130 }) {
+        foreach (string previous in new[] { Product110, Product120, Product130, Product140,
+            Product110 + ";" + Product120 + ";" + Product130 + ";" + Product140 }) {
             session.Property["SG_PREVIOUS"] = previous;
             if (session.EvaluateCondition(Upgrading) != 1 || session.EvaluateCondition(SupportedVersion) != 1 ||
                 session.EvaluateCondition(InspectStartup) != 0 || session.EvaluateCondition(UseRunKey) != 0 ||
                 session.EvaluateCondition(RestoreStartup) != 0)
                 throw new InvalidDataException("Upgrade must leave the existing Run entry alone for " + previous);
         }
-        session.Property["SG_PREVIOUS"] = Product110 + ";" + Product100 + ";" + Product120 + ";" + Product130;
+        session.Property["SG_PREVIOUS"] = Product110 + ";" + Product100 + ";" + Product120 + ";" + Product130 + ";" + Product140;
         if (session.EvaluateCondition(RestoreStartup) != 1)
             throw new InvalidDataException("1.0.0 missing from multiple product detection");
         session.Property["SG_PREVIOUS"] = Product100;

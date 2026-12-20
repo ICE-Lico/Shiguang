@@ -102,11 +102,13 @@ namespace Shiguang
         int plantStage=-1,shownSeconds=-1;
         readonly BitmapSource[] plantFrames=new BitmapSource[24];
         static readonly int[] focusLengths={15,25,45,5};
+        static readonly string[] growthZh={"小苗刚发芽","又长出两片叶子","番茄开花了","结出小青果","番茄快熟了"};
+        static readonly string[] growthEn={"A little sprout peeks out","Two new leaves unfurl","The first flowers open","A tiny green tomato appears","Almost ripe!"};
 
         string FocusBadge(DateTime now){
             var t=state.Timer;
-            if(t.Finished)return "完成";
-            return t.InProgress?FocusDigits(t.RemainingSeconds(now)):"专注";
+            if(t.Finished)return L("完成","Done");
+            return t.InProgress?FocusDigits(t.RemainingSeconds(now)):L("专注","Focus");
         }
         static string FocusDigits(int seconds){
             return (seconds/60).ToString("00")+":"+(seconds%60).ToString("00");
@@ -116,16 +118,16 @@ namespace Shiguang
             if(completed){
                 Save();
                 // A simultaneous plan reminder owns the red banner and its notification.
-                if(tray!=null && (!IsActive||state.Tab!=2||!IsVisible) &&
+                if(tray!=null && (!IsActive||state.Tab!=2||!IsVisible||state.Mini) &&
                     !state.Items.Any(i=>i.Ring(now))){
-                    string message=state.Timer.Rest?"休息结束，可以开始下一轮了。":
-                        "完成 "+state.Timer.Minutes+" 分钟专注，番茄熟了。";
-                    tray.ShowBalloonTip(5000,Title+" · 番茄专注",message,System.Windows.Forms.ToolTipIcon.Info);
+                    string message=state.Timer.Rest?L("休息结束，可以开始下一轮了。","Break over. Ready for another round?"):
+                        L("完成 "+state.Timer.Minutes+" 分钟专注，番茄熟了。","You focused for "+state.Timer.Minutes+" minutes. Your tomato is ripe!");
+                    tray.ShowBalloonTip(5000,Title+L(" · 番茄专注"," · Focus"),message,System.Windows.Forms.ToolTipIcon.Info);
                 }
             }
+            if(completed&&(panel=="weekly"||panel=="basket")){Build();return;}
             if(state.Tab!=2||focusArea==null||focusArea.Parent!=surface)return;
-            if(completed&&panel=="basket")Build();
-            else if(completed)DrawFocus(now);
+            if(completed)DrawFocus(now);
             else if(IsVisible||InTest)UpdateFocus(now);
         }
         void FocusPage(){
@@ -135,9 +137,10 @@ namespace Shiguang
         void DrawFocus(DateTime now){
             var t=state.Timer;var p=focusArea;
             p.Children.Clear();
-            Label(p,"番茄专注",17,5,76,34,17,Ink,true);
-            Label(p,"今日 "+t.TodayCount(now)+" 轮  ·  "+t.TodayMinutes(now)+" 分钟",
-                92,7,143,32,12,Muted,true,TextAlignment.Center);
+            Label(p,L("番茄专注","Focus"),17,5,76,34,17,Ink,true);
+            int rounds=t.TodayCount(now),minutes=t.TodayMinutes(now);
+            string today=L("今日 "+rounds+" 轮  ·  "+minutes+" 分钟","Today  "+rounds+(rounds==1?" round":" rounds")+" · "+minutes+" min");
+            Label(p,today,En?71:92,7,En?164:143,32,12,Muted,true,TextAlignment.Center);
             BasketButton(p);
             focusPlant=Pixel(p,null,100,36,152,104);
             focusText=Label(p,"",20,138,W-40,56,44,Ink,true,TextAlignment.Center);
@@ -151,34 +154,41 @@ namespace Shiguang
 
             if(t.InProgress){
                 RectAt(p,18,248,316,29,Pale,9);
-                string label=t.Paused?"已过 "+(int)(100*t.Fraction(now))+"%":
-                    (t.EndsAt.Date>now.Date?"明天 ":"")+t.EndsAt.ToString("HH:mm")+" 结束";
-                Label(p,(t.Rest?"休息 ": "专注 ")+t.Minutes+" 分钟    ·    "+label,
+                string label;
+                if(t.Paused){
+                    int percent=(int)(100*t.Fraction(now));
+                    label=L("已过 "+percent+"%",percent+"% complete");
+                }else{
+                    bool tomorrow=t.EndsAt.Date>now.Date;
+                    string end=t.EndsAt.ToString("HH:mm");
+                    label=L((tomorrow?"明天 ":"")+end+" 结束",(tomorrow?"Ends tomorrow at ":"Ends at ")+end);
+                }
+                Label(p,(t.Rest?L("休息 ","Break "):L("专注 ","Focus "))+t.Minutes+L(" 分钟"," min")+"    ·    "+label,
                     18,248,316,29,12,Accent,true,TextAlignment.Center);
                 RunningButtons(Area(p,18,290,316,42),false);
             }else{
                 RectAt(p,18,244,316,36,Edge,11);
                 for(int i=0;i<focusLengths.Length;i++){
                     int length=focusLengths[i];bool selected=length==t.Minutes;
-                    Word(p,21+i*77,247,i==3?79:76,30,length==5?"休息 5 分":length+" 分钟",
+                    Word(p,21+i*77,247,i==3?79:76,30,length==5?L("休息 5 分","5 min break"):length+L(" 分钟"," min"),
                         ()=>{t.Select(length);Commit();},selected?Accent:Muted,selected?White:Clear,12,9,selected);
                 }
                 if(t.Finished){
-                    Word(p,18,290,152,42,t.Rest?"再休息 5 分钟":"再来一轮",()=>BeginTimer(t.Minutes),Accent,Pale,13,12);
-                    Word(p,180,290,154,42,t.Rest?"专注 "+t.LastFocus+" 分钟":"休息 5 分钟",
+                    Word(p,18,290,152,42,t.Rest?L("再休息 5 分钟","5 more minutes"):L("再来一轮","Another round"),()=>BeginTimer(t.Minutes),Accent,Pale,13,12);
+                    Word(p,180,290,154,42,t.Rest?L("专注 "+t.LastFocus+" 分钟","Focus for "+t.LastFocus+" min"):L("休息 5 分钟","Take a 5 min break"),
                         ()=>BeginTimer(t.Rest?t.LastFocus:5),White,Accent,13,12);
-                }else Word(p,18,290,316,42,t.Rest?"开始休息":"开始专注",()=>BeginTimer(t.Minutes),White,Accent,14,12);
+                }else Word(p,18,290,316,42,t.Rest?L("开始休息","Start break"):L("开始专注","Start focus"),()=>BeginTimer(t.Minutes),White,Accent,14,12);
             }
         }
         void BeginTimer(int minutes){state.Timer.Start(minutes,Now);Commit();}
         void RunningButtons(Canvas row,bool confirm){
             var t=state.Timer;
             row.Children.Clear();
-            Word(row,0,0,190,42,confirm?"返回":t.Paused?"继续":"暂停",()=>{
+            Word(row,0,0,190,42,confirm?L("返回","Go back"):t.Paused?L("继续","Resume"):L("暂停","Pause"),()=>{
                 if(confirm){RunningButtons(row,false);return;}
                 if(t.Paused)t.Resume(Now);else t.Pause(Now);Commit();
             },White,Accent,14,12);
-            Word(row,200,0,116,42,confirm?"确认结束":"结束",()=>{
+            Word(row,200,0,116,42,confirm?L("确认结束","End now"):L("结束","End"),()=>{
                 if(!confirm){RunningButtons(row,true);return;}
                 if(!t.Advance(Now))t.Stop();
                 Commit();
@@ -194,11 +204,11 @@ namespace Shiguang
                 focusProgress.Width=206*progress;
                 int stage=t.Rest?6:t.Finished?5:Math.Min(4,(int)(progress*5));
                 if(stage!=plantStage){plantStage=stage;Array.Clear(plantFrames,0,plantFrames.Length);}
-                if(t.Finished)focusStatus.Text=t.Rest?"休息结束":"专注完成，番茄熟了";
-                else if(t.Rest)focusStatus.Text=t.Paused?"休息已暂停":"让眼睛也休息一会儿";
-                else if(t.Paused)focusStatus.Text="专注已暂停";
-                else if(!t.Running)focusStatus.Text="专注一轮，等番茄成熟";
-                else focusStatus.Text=new[]{"小苗刚发芽","又长出两片叶子","番茄开花了","结出小青果","番茄快熟了"}[stage];
+                if(t.Finished)focusStatus.Text=t.Rest?L("休息结束","Break complete"):L("专注完成，番茄熟了","Your tomato is ripe!");
+                else if(t.Rest)focusStatus.Text=t.Paused?L("休息已暂停","Break paused"):L("让眼睛也休息一会儿","Give your eyes a rest");
+                else if(t.Paused)focusStatus.Text=L("专注已暂停","Focus paused");
+                else if(!t.Running)focusStatus.Text=L("专注一轮，等番茄成熟","Focus for a round to grow a tomato");
+                else focusStatus.Text=(En?growthEn:growthZh)[stage];
             }
             int index=t.Paused?0:frame/2;
             focusPlant.Source=plantFrames[index]??(plantFrames[index]=art.TomatoPlant(plantStage,index));

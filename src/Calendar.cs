@@ -25,26 +25,33 @@ namespace Shiguang
             var body=Area(surface,0,Head,W,Foot-Head);
             var cal=Area(body,0,0,W,246); cal.Background=Brushes.Transparent;
             cal.MouseWheel+=(s,e)=>{StepMonth(e.Delta>0?-1:1);e.Handled=true;};
-            var title=Hit(cal,10,6,135,32,"选择年月",()=>{browseYear=selected.Year;Panel("months");});
+            var title=Hit(cal,10,6,135,32,L("选择年月","Choose month and year"),()=>{browseYear=selected.Year;Panel("months");});
             var titleC=(Canvas)title.Content;
-            Label(titleC,selected.ToString("yyyy年M月"),7,0,107,32,17.5,Ink,true);
-            Glyph(titleC,"down",selected.Month>=10?115:105,10,13,Muted,2.2);
-            Word(cal,221,9,48,26,"今天",()=>SelectDate(Now),Accent,Pale,12,9);
-            IconButton(cal,277,6,30,32,"left",Ink,"上个月",()=>StepMonth(-1));
-            IconButton(cal,308,6,30,32,"right",Ink,"下个月",()=>StepMonth(1));
+            var monthTitle=Label(titleC,DateLabel(selected,"yyyy年M月","MMM yyyy"),7,0,107,32,17.5,Ink,true);
+            monthTitle.Measure(new Size(107,32));
+            Glyph(titleC,"down",13+monthTitle.DesiredSize.Width,10,13,Muted,2.2);
+            var report=Hit(cal,151,9,64,26,L("查看周报","Weekly report"),OpenWeekly,Pale,9);
+            var badge=(Canvas)report.Content;
+            RectAt(badge,8,13,3,6,Accent,1);
+            RectAt(badge,13,7,3,12,Accent,1);
+            RectAt(badge,18,10,3,9,Accent,1);
+            Label(badge,L("周报","Week"),23,0,36,26,12,Accent,true,TextAlignment.Center);
+            Word(cal,221,9,48,26,L("今天","Today"),()=>SelectDate(Now),Accent,Pale,12,9);
+            IconButton(cal,277,6,30,32,"left",Ink,L("上个月","Previous month"),()=>StepMonth(-1));
+            IconButton(cal,308,6,30,32,"right",Ink,L("下个月","Next month"),()=>StepMonth(1));
             MonthDays(Area(cal,15,42,322,200),selected,selected,SelectDate);
             RectAt(body,17,247,W-34,1,Edge);
             var dayItems=state.On(selected).ToList();
-            string dayText=selected==Now.Date?"今日计划":selected.ToString("M月d日")+"的计划";
+            string dayText=selected==Now.Date?L("今日计划","Today's tasks"):DateLabel(selected,"M月d日'的计划'","'Tasks for' MMM d");
             Glyph(body,"calendar",17,258,17,Accent);
             Label(body,dayText,40,250,165,32,14,Ink,true);
             if(dayItems.Count==0){
                 if(icons[2]==null)icons[2]=art.Badge(2);
                 Pixel(body,icons[2],93,297,29,29);
-                Label(body,selected==Now.Date?"今天没有定时计划":"这天没有定时计划",133,283,185,58,12.5,Muted);
+                Label(body,selected==Now.Date?L("今天没有定时计划","Nothing scheduled today"):L("这天没有定时计划","Nothing scheduled"),133,283,185,58,12.5,Muted);
             }else{
                 int done=dayItems.Count(i=>i.Done);
-                Label(body,done+" / "+dayItems.Count+" 已完成",196,251,137,30,12,Muted,true,TextAlignment.Right);
+                Label(body,done+" / "+dayItems.Count+L(" 已完成"," done"),196,251,137,30,12,Muted,true,TextAlignment.Right);
                 var list=new Canvas{Width=W-22,Height=dayItems.Count*32};
                 for(int n=0;n<dayItems.Count;++n){
                     var item=dayItems[n];int y=n*32;
@@ -52,7 +59,7 @@ namespace Shiguang
                     int tone=item.Done?Muted:late?0xae3533:Accent;
                     var row=Area(list,1,y,325,32);
                     row.Background=Brushes.Transparent;
-                    row.ToolTip=item.Text+(item.Repeat>0?" · "+Entry.Rules[item.Repeat]:"");
+                    row.ToolTip=item.Text+(item.Repeat>0?" · "+Rule(item.Repeat):"");
                     if(item.Done)Glyph(row,"done",6,8,16,Muted);
                     else if(late)Glyph(row,"bell",6,8,16,tone);
                     else RectAt(row,10,12,8,8,Accent,4);
@@ -79,7 +86,8 @@ namespace Shiguang
                 bool on=day==chosen,today=day==Now.Date,same=day.Month==month.Month;
                 int count=markers.Count(entry=>entry.Occurs(day));
                 var b=Hit(grid,i%7*col,23+i/7*pitch,col,pitch,"",()=>{if(day.Year>=1900 && day.Year<=9998) choose(day);});
-                string hint=day.ToString("yyyy年M月d日")+(count>0?"，"+count+" 条提醒":"");
+                string hint=DateLabel(day,"yyyy年M月d日","MMM d, yyyy");
+                if(count>0)hint+=L("，"+count+" 条提醒",", "+count+(count==1?" reminder":" reminders"));
                 System.Windows.Automation.AutomationProperties.SetName(b,hint);
                 var cell=(Canvas)b.Content;
                 double dim=rows==6?28:31, cy=(pitch-dim)/2;
@@ -97,20 +105,20 @@ namespace Shiguang
             }
         }
         void Check(Canvas p,double x,double y,Entry item){
-            var b=Hit(p,x,y,29,29,item.Done?"恢复":"标为完成",()=>Finish(item));
+            var b=Hit(p,x,y,29,29,item.Done?L("恢复","Restore"):L("标为完成","Mark as done"),()=>Finish(item));
             var c=(Canvas)b.Content;
             var circle=RectAt(c,7,7,15,15,item.Done?Accent:Clear,8,255,item.Done?Accent:Muted);
             if(item.Done)Glyph(c,"check",8,8,13,White,2.5);
         }
         void MonthPanel(){
-            var c=Sheet("选择年月",251);
-            IconButton(c,26,58,34,31,"left",Ink,"上一年",()=>{browseYear=Math.Max(1900,browseYear-1);Build();},Pale);
-            Label(c,browseYear+" 年",65,56,c.Width-130,33,17,Ink,true,TextAlignment.Center);
-            IconButton(c,c.Width-60,58,34,31,"right",Ink,"下一年",()=>{browseYear=Math.Min(9998,browseYear+1);Build();},Pale);
+            var c=Sheet(L("选择年月","Choose month and year"),251);
+            IconButton(c,26,58,34,31,"left",Ink,L("上一年","Previous year"),()=>{browseYear=Math.Max(1900,browseYear-1);Build();},Pale);
+            Label(c,browseYear+L(" 年",""),65,56,c.Width-130,33,17,Ink,true,TextAlignment.Center);
+            IconButton(c,c.Width-60,58,34,31,"right",Ink,L("下一年","Next year"),()=>{browseYear=Math.Min(9998,browseYear+1);Build();},Pale);
             for(int i=0;i<12;++i){
                 int m=i+1;
                 bool on=selected.Year==browseYear && selected.Month==m;
-                Word(c,18+(i%4)*71,103+i/4*44,65,36,m+"月",()=>{
+                Word(c,18+(i%4)*71,103+i/4*44,65,36,DateLabel(new DateTime(browseYear,m,1),"M月","MMM"),()=>{
                     SelectDate(new DateTime(browseYear,m,Math.Min(selected.Day,DateTime.DaysInMonth(browseYear,m))));
                 },on?White:Ink,on?Accent:Pale);
             }

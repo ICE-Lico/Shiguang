@@ -13,7 +13,6 @@ namespace Shiguang
 {
     partial class Widget
     {
-        static readonly string[] week={"日","一","二","三","四","五","六"};
         readonly PixelArt art=new PixelArt();
         readonly BitmapSource[] frames=new BitmapSource[48];
         readonly BitmapSource[] icons=new BitmapSource[3];
@@ -55,7 +54,7 @@ namespace Shiguang
                     if(incoming){
                         if(!IsVisible && !InTest)Show();
                         if(editor==null)panel="";
-                        if(tray!=null && !IsActive)tray.ShowBalloonTip(7000,Title+" · 时间到了",state.Ringing(now).First().Text, System.Windows.Forms.ToolTipIcon.Info);
+                        if(tray!=null && !IsActive)tray.ShowBalloonTip(7000,Title+L(" · 时间到了"," · Reminder"),state.Ringing(now).First().Text, System.Windows.Forms.ToolTipIcon.Info);
                     }
                     redraw=true;
                 }
@@ -79,10 +78,21 @@ namespace Shiguang
             }
             clock.Text=t.ToString("HH:mm");
             seconds.Text=":"+t.ToString("ss");
-            date.Text=t.ToString("yyyy年M月d日")+"  周"+week[(int)t.DayOfWeek];
+            date.Text=DateLabel(t,"yyyy年M月d日  周","ddd, MMM d, yyyy")+(En?"":week[(int)t.DayOfWeek]);
+            UpdateMiniProgress(t);
         }
         void Build(){
-            ResetDrag();ClearCards();
+            ResetDrag();ClearCards();StopFold();
+            bool mini=Compact;
+            // Release detached pages, including large lists, while the clock is folded.
+            focusNav=null;focusDot=null;focusArea=null;miniTrack=null;miniProgress=null;
+            focusPlant=null;focusProgress=null;focusText=null;focusStatus=null;listSearch=null;
+            if(mini&&plantStage>=0){Array.Clear(plantFrames,0,plantFrames.Length);plantStage=-1;}
+            if(root.Height!=(mini?Head:H)+Pad*2){
+                SetCanvasHeight(mini);
+                if(InTest)Height=root.Height*scale;
+                else Resize(true);
+            }
             DateTime now=Now;
             var due=state.Ringing(now);
             if(ringing>due.Count)ringing=due.Count;
@@ -94,18 +104,21 @@ namespace Shiguang
             }
             alert=showAlarm;firstAlarm=due.FirstOrDefault();
             root.Children.Clear(); surface.Children.Clear();
-            var rim=RectAt(root,Pad-6,Pad-6,W+12,H+12,White,22);
+            var rim=RectAt(root,Pad-6,Pad-6,W+12,root.Height-Pad*2+12,White,22);
             rim.Background=new LinearGradientBrush(B(alert?0xff7675:White,204).Color,B(alert?0xca4848:0xd9efff,141).Color,65);
             rim.BorderThickness=new Thickness(1);rim.BorderBrush=B(White,200);rim.Effect=Shadow(9,2,0.28);
-            At(root,surface,Pad,Pad,W,H);surface.Background=B(Paper);
+            At(root,surface,Pad,Pad,W,mini?Head:H);surface.Background=B(Paper);
             Header();
-            if(state.Tab==0)CalendarPage();else if(state.Tab==1)MatrixPage();else FocusPage();
-            BottomBar();
+            if(!mini){
+                if(state.Tab==0)CalendarPage();else if(state.Tab==1)MatrixPage();else FocusPage();
+                BottomBar();
+            }
             if(panel=="settings")Settings();
             if(panel=="months")MonthPanel();
             if(panel=="lists")Lists();
             if(panel=="alerts")AlertPanel();
             if(panel=="basket")Basket();
+            if(panel=="weekly")Weekly();
 
             SetTime(now);
             if(previous!=null){
@@ -123,26 +136,22 @@ namespace Shiguang
             scene=Pixel(header,Frame(),0,0,W,Head);
             if(alert)RectAt(header,0,0,W,Head,0xff7a76,0,night&&state.Theme==1?200:139);
             var drag=RectAt(header,0,0,W,Head,Clear);
-            drag.Cursor=Cursors.SizeAll;
-            drag.MouseLeftButtonDown+=(s,e)=>{e.Handled=true; MoveWindow();};
+            SceneGestures(drag);
             clock=Label(header,"",16,3,113,50,36,HeadInk,true);
             clock.FontFamily=NumberFont;clock.FontWeight=FontWeights.Bold;
             seconds=Label(header,"",111,16,55,32,21,HeadInk,true);
             seconds.Opacity=.85;
             date=Label(header,"",18,46,165,19,12.5,HeadInk,true);
-            RectAt(header,W-109,9,94,30,White,15,205);
-            IconButton(header,W-107,9,30,30,"pin",state.Always?White:0x274962,state.Always?"取消置顶":"始终置顶",Pin,state.Always?Accent:Clear,15);
-            if(!state.Locked)IconButton(header,W-76,9,30,30,"unlock",0x274962,"锁定后可点击下方应用",()=>Lock(true),Clear,15);
-            IconButton(header,W-45,9,30,30,"more",0x274962,"主题与设置",()=>Panel("settings"),Clear,15);
+            ClockTools(header);
             if(alert){
-                var notice=Hit(header,10,75,W-20,41,"查看到时提醒",()=>Panel("alerts"),0xb53c43,12,247);
+                var notice=Hit(header,10,75,W-20,41,L("查看到时提醒","View reminders"),()=>Panel("alerts"),0xb53c43,12,247);
                 var n=(Canvas)notice.Content;
                 Glyph(n,"bell",10,11,18,White);
                 int count=state.Items.Count(i=>i.Ring(Now));
-                string when=count>1?count+" 条提醒":(firstAlarm.Due.Date==Now.Date?"":firstAlarm.Due.ToString("M/d "))+firstAlarm.Due.ToString("HH:mm");
+                string when=count>1?count+L(" 条提醒"," reminders"):(firstAlarm.Due.Date==Now.Date?"":firstAlarm.Due.ToString("M/d "))+firstAlarm.Due.ToString("HH:mm");
                 Label(n,when+"  "+firstAlarm.Text,35,0,157,41,13,White,true);
-                Word(header,207,82,69,27,"稍后 5 分",()=>Snooze(firstAlarm),White,0xca5355,12,8);
-                Word(header,281,82,52,27,"完成",()=>Finish(firstAlarm),0xa53538,White,12,8);
+                Word(header,207,82,69,27,L("稍后 5 分","+5 min"),()=>Snooze(firstAlarm),White,0xca5355,12,8);
+                Word(header,281,82,52,27,L("完成","Done"),()=>Finish(firstAlarm),0xa53538,White,12,8);
             }
         }
         void BottomBar(){
@@ -151,17 +160,17 @@ namespace Shiguang
             for(int i=0;i<3;i++){
                 int tab=i;bool active=state.Tab==i;
                 var b=Hit(surface,8+i*113,Foot+7,110,38,"",()=>{state.Tab=tab;panel="";Build();Save();},active?Paper:Clear,12);
-                string name=i==0?"日历":i==1?"计划":"专注";
+                string name=i==0?L("日历","Calendar"):i==1?L("计划","Tasks"):L("专注","Focus");
                 System.Windows.Automation.AutomationProperties.SetName(b,name);
                 var c=(Canvas)b.Content;
                 if(active)((Border)c.Children[0]).Effect=Shadow(4,1,.14);
                 if(i<2 && icons[i]==null)icons[i]=art.Badge(i);
                 if(i==2&&tomatoBadge==null)tomatoBadge=art.TomatoBadge();
-                Pixel(c,i==2?tomatoBadge:icons[i],i==2?16:22,8,22,22).Opacity=active?1:.8;
-                var caption=Label(c,name,i==2?41:52,0,55,38,14,active?Ink:Muted,true);
+                Pixel(c,i==2?tomatoBadge:icons[i],En?(i==0?9:17):(i==2?16:22),8,22,22).Opacity=active?1:.8;
+                var caption=Label(c,name,En?(i==0?35:45):(i==2?41:52),0,En?66:55,38,En?13:14,active?Ink:Muted,true);
                 if(i==2)focusNav=caption;
                 if(i==2)focusDot=RectAt(c,93,8,7,7,0xd84746,4);
-                if(alert&&i==0)RectAt(c,93,8,7,7,0xd84746,4);
+                if(alert&&i==0)RectAt(c,En?99:93,8,7,7,0xd84746,4);
             }
         }
         BitmapSource tomatoBadge;

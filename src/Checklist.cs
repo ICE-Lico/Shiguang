@@ -36,7 +36,7 @@ namespace Shiguang
         StepDraft stepDraft;
         void UpdateStepTitle(){
             var steps=editor.Steps;
-            editor.StepCaption.Text=steps.Count==0?"添加子任务":"子任务 "+steps.Count(s=>s.Done)+"/"+steps.Count;
+            editor.StepCaption.Text=steps.Count==0?L("添加子任务","Add subtasks"):L("子任务 ",steps.Count>99?"":"Subtasks ")+steps.Count(s=>s.Done)+"/"+steps.Count;
         }
         void OpenSteps(bool direct){
             var ed=editor;
@@ -46,14 +46,14 @@ namespace Shiguang
             var c=d.Layer=Area(ed.Layer,18,51,316,424);
             KeyboardNavigation.SetTabNavigation(c,KeyboardNavigationMode.Cycle);
             RectAt(c,0,0,316,424,Paper,17).Effect=Shadow(17,4,.22);
-            Label(c,"子任务",17,9,100,31,16,Ink,true);
+            Label(c,L("子任务","Subtasks"),17,9,100,31,16,Ink,true);
             d.Summary=Label(c,"",121,9,139,31,12,Accent,true,TextAlignment.Right);
-            IconButton(c,271,10,30,30,"close",Muted,"取消更改",()=>CloseSteps(false));
+            IconButton(c,271,10,30,30,"close",Muted,L("取消更改","Discard changes"),()=>CloseSteps(false));
             string title=ed.Body.Text.Trim();
-            Label(c,title.Length>0?title:"把计划拆成几步",17,44,282,24,13,Muted,true);
+            Label(c,title.Length>0?title:L("把计划拆成几步","Break this task into steps"),17,44,282,24,13,Muted,true);
             RectAt(c,17,73,282,5,Edge,3);
             d.Progress=RectAt(c,17,73,0,5,Accent,3);
-            d.Input=Input(c,17,92,235,36,"","输入步骤，可粘贴多行",90);
+            d.Input=Input(c,17,92,235,36,"",L("输入步骤，可粘贴多行","Add a subtask or paste a list"),90);
             d.Input.TextWrapping=TextWrapping.NoWrap;
             d.Input.PreviewKeyDown+=(s,e)=>{
                 if(e.Key==Key.Enter){e.Handled=true;AppendSteps(d.Input.Text);}
@@ -64,15 +64,15 @@ namespace Shiguang
                 e.CancelCommand();
                 AppendSteps(d.Input.Text.Remove(d.Input.SelectionStart,d.Input.SelectionLength).Insert(d.Input.SelectionStart,pasted));
             });
-            IconButton(c,261,92,38,36,"plus",White,"添加一步",()=>AppendSteps(d.Input.Text),Accent,10,18);
+            IconButton(c,261,92,38,36,"plus",White,L("添加一步","Add subtask"),()=>AppendSteps(d.Input.Text),Accent,10,18);
             d.Rows=Area(c,15,139,288,207);
             if(direct){
-                Word(c,17,369,63,38,"取消",()=>CloseSteps(false),Muted,Edge,12);
-                Word(c,87,369,97,38,"完成整项",()=>CloseSteps(true,true),Accent,Pale,13);
-                Word(c,191,369,108,38,"保存进度",()=>CloseSteps(true),White,Accent,13);
+                Word(c,17,369,63,38,L("取消","Cancel"),()=>CloseSteps(false),Muted,Edge,12);
+                Word(c,87,369,97,38,L("完成整项","Finish task"),()=>CloseSteps(true,true),Accent,Pale,13);
+                Word(c,191,369,108,38,L("保存进度","Save progress"),()=>CloseSteps(true),White,Accent,13);
             }else{
-                Word(c,17,369,113,38,"取消",()=>CloseSteps(false),Muted,Edge);
-                Word(c,137,369,162,38,"确定并返回计划",()=>CloseSteps(true),White,Accent);
+                Word(c,17,369,113,38,L("取消","Cancel"),()=>CloseSteps(false),Muted,Edge);
+                Word(c,137,369,162,38,L("确定并返回计划","Apply subtasks"),()=>CloseSteps(true),White,Accent);
             }
             DrawSteps();
             if(!direct)StepInputFocus(d);
@@ -95,7 +95,7 @@ namespace Shiguang
         void UpdateProgress(StepDraft d){
             int done=d.Items.Count(i=>i.Done),count=d.Items.Count;
             d.Progress.Width=count>0?282.0*done/count:0;
-            d.Summary.Text=count>0?done+" / "+count+" 已完成":"";
+            d.Summary.Text=count>0?done+" / "+count+L(" 已完成"," done"):"";
         }
         void DrawSteps(double offset=0){
             var d=stepDraft;
@@ -103,8 +103,8 @@ namespace Shiguang
             UpdateProgress(d);
             if(d.Items.Count==0){
                 Glyph(d.Rows,"done",128,57,32,Accent);
-                Label(d.Rows,"每行一个步骤，按回车添加",0,94,d.Rows.Width,29,12.5,Muted,true,TextAlignment.Center);
-                Label(d.Rows,"重复计划每次都会重新开始",0,121,d.Rows.Width,21,11.5,Muted,false,TextAlignment.Center);
+                Label(d.Rows,L("每行一个步骤，按回车添加","One subtask per line. Press Enter to add."),0,94,d.Rows.Width,29,12.5,Muted,true,TextAlignment.Center);
+                Label(d.Rows,L("重复计划每次都会重新开始","Subtasks reset when the task repeats."),0,121,d.Rows.Width,21,11.5,Muted,false,TextAlignment.Center);
                 return;
             }
             var list=new Canvas{Width=281,Height=d.Items.Count*41};
@@ -112,7 +112,7 @@ namespace Shiguang
                 PlanStep step=d.Items[i];int y=i*41;
                 var row=Area(list,0,y,281,40);
                 Canvas mark=null;
-                var box=Input(row,31,3,218,34,step.Text,"空白步骤不保存",Math.Max(90,step.Text.Length));
+                var box=Input(row,31,3,218,34,step.Text,L("空白步骤不保存","Blank subtasks are skipped"),Math.Max(90,step.Text.Length));
                 box.TextWrapping=TextWrapping.NoWrap;
                 box.FontSize=12.5;
                 box.TextChanged+=(s,e)=>step.Text=box.Text;
@@ -125,9 +125,9 @@ namespace Shiguang
                     box.Foreground=B(step.Done?Muted:Ink);
                     UpdateProgress(d);
                 };
-                mark=(Canvas)Hit(row,0,0,29,40,"切换步骤状态",()=>{step.Done=!step.Done;update();}).Content;
+                mark=(Canvas)Hit(row,0,0,29,40,L("切换步骤状态","Toggle subtask"),()=>{step.Done=!step.Done;update();}).Content;
                 update();
-                IconButton(row,251,4,29,32,"close",Muted,"移除步骤",()=>{
+                IconButton(row,251,4,29,32,"close",Muted,L("移除步骤","Remove subtask"),()=>{
                     double y0=d.List.VerticalOffset;d.Items.Remove(step);DrawSteps(y0);
                 },Clear,9,13);
             }

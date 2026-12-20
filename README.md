@@ -3,23 +3,33 @@
   拾光计划
 </h1>
 
+<p align="center"><strong>简体中文</strong> · <a href="./README.en.md">English</a></p>
+
 <p align="center">
-  <strong>给 Windows 桌面添一间会亮灯的小木屋，顺手排好今天的计划。</strong>
+  <strong>双击风景，收起今天的待办。桌角只留一座会亮灯的小木屋。</strong>
 </p>
 
 <p align="center">
-  桌面日历 · 自由四象限 · 番茄专注 · 重复提醒 · 点击穿透 · 离线可用
+  Windows 桌面日历 · 迷你时钟 · 自由四象限 · 番茄专注 · 每周复盘
 </p>
 
 <p align="center">
-  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang-Setup-1.4.0.msi"><strong>下载 v1.4.0 安装包</strong></a>
+  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang-Setup-1.5.0.msi"><strong>下载 v1.5.0 安装包（140 KiB）</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang.exe"><strong>免安装 EXE（178 KiB）</strong></a>
+  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang.exe"><strong>免安装 EXE（207.5 KiB）</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/ICE-Lico/Shiguang/releases/tag/v1.4.0">更新说明</a>
+  <a href="#把一周存成一张图">周报预览</a>
   &nbsp; · &nbsp;
   <a href="#历史版本">历史版本</a>
 </p>
+
+<p align="center">
+  <img src="./docs/images/mini.gif" width="376" alt="迷你时钟，林间小屋在傍晚六点亮灯，锁定后小锁一直留在窗角">
+</p>
+
+**[v1.5.0 更新说明](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.5.0)**　新增迷你时钟、可导出图片的每周复盘和中英双语。无需注册，离线可用。
+
+双击顶部的风景，或点图钉旁的箭头，标准窗口就从 376 × 550 折叠成 376 × 148 的时钟。鼠标移开后，操作按钮会淡出。锁定时，小锁会一直留在右上角。解锁后再双击风景，就能回到刚才的页面。
 
 <p align="center">
   <img src="./docs/images/calendar.gif" width="376" alt="海风假日主题的日历，海浪拍岸，今天要订车票、取快递">
@@ -28,13 +38,26 @@
 
 <p align="center"><sub>留意右图的「写讲稿」，再等几秒，木屋的窗户会在 18:00 亮起来。</sub></p>
 
-**v1.4 新鲜出炉**　同一个象限里，任务也能分出轻重缓急。拖动小卡片，给每件事找个位置。专注结束后，去[番茄菜篮](#每颗番茄都有收获时间)看看今天收获了几颗。
-
 ## 看得见计划，点得到背后的窗口
 
 拖动顶部的像素风景，把小窗放到桌面一角。点图钉置顶，再点小锁。试试把鼠标移到小窗上，直接选中它背后的一行代码。
 
 锁定后，小窗里只有小锁响应点击。需要改计划时，点它解锁。右上角的 `···` 里有三档大小，还能切换 **海风假日**、**林间小屋** 和 **初雪圣诞**。
+
+迷你时钟会记住上次的显示模式。番茄专注照常计时，风景底部有一条细进度条。到了提醒时间，小窗会在原地变红。解锁后，直接点「稍后 5 分」或「完成」就可以继续手头的事。
+
+## 把一周存成一张图
+
+<p align="center">
+  <img src="./docs/images/weekly.png" width="376" alt="从日历右上角打开每周复盘，显示专注分钟、收获番茄和完成计划">
+  <img src="./docs/images/weekly-export.png" width="376" alt="导出周报样例，周四专注 90 分钟，本周共 375 分钟">
+</p>
+
+打开 **日历 → 周报**，看看哪一天最专注、四个象限各完成了几件事。左右翻周，能对照上一周的收获。每周的小树从头开始长，专注满 90 分钟长成树，180 分钟开花，300 分钟结果。
+
+- 一周从周一到周日。任务按勾选完成的时间统计，撤销完成后同步扣除。重复计划每完成一次记一次。
+- 旧版已有的番茄记录可以回看。1.4 及更早版本没有记录任务完成时间，所以旧任务不会被误算到升级当天。
+- 点 **导出周报 PNG** 保存 704 × 1024 的图片。图片只含统计、日期和主题风景，任务名称和桌面内容不会出现在图里。
 
 ## 位置看轻重，颜色看时间
 
@@ -86,7 +109,9 @@
 
 ## 开始使用
 
-想从桌面或开始菜单打开，下载 [Windows 安装包](https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang-Setup-1.4.0.msi)。想先试试，直接运行 [免安装 EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang.exe)。两个文件选一个就好，都使用 .NET Framework 4.7.1，已在 Windows 10 上测试。
+想从桌面或开始菜单打开，下载 [Windows 安装包](https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang-Setup-1.5.0.msi)。想先试试，直接运行 [免安装 EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang.exe)。两个文件选一个就好，都使用 .NET Framework 4.7.1，已在 Windows 10 上测试。
+
+**切换语言**　安装程序中英文同屏。首次使用时，中文 Windows 默认显示简体中文，其他系统语言默认显示英文。从 1.4 升级会保留中文界面。打开右上角 `···`，就能切换「简体中文」和「English」，任务原文不变。
 
 **需要准时提醒时，请保持程序运行。** 可以隐藏到系统托盘，也可以在设置中开启「登录 Windows 时启动」。升级前请从托盘退出旧版，再运行新版安装包。
 
@@ -102,7 +127,7 @@
 <details>
 <summary><strong>从源码构建，或看看像素动画是怎么画的</strong></summary>
 
-桌面窗口用 C# 和 WPF 编写。海浪、木屋灯光和飘雪都由程序逐帧绘制。可以从 [像素画笔](./art/PixelArt.cs)、[海滩](./art/Sea.cs)、[森林](./art/Forest.cs)、[圣诞](./art/Winter.cs)、[番茄盆栽](./art/FocusPlant.cs) 或 [番茄菜篮](./art/Harvest.cs) 读起。
+桌面窗口用 C# 和 WPF 编写。海浪、木屋灯光和飘雪都由程序逐帧绘制。可以从 [像素画笔](./art/PixelArt.cs)、[海滩](./art/Sea.cs)、[森林](./art/Forest.cs)、[圣诞](./art/Winter.cs)、[番茄盆栽](./art/FocusPlant.cs)、[番茄菜篮](./art/Harvest.cs) 或 [周报小树](./art/Weekly.cs) 读起。
 
 在 Windows 上准备 .NET Framework 4.7.1 Targeting Pack 和支持 C# 7.3 的 Roslyn 编译器。构建脚本优先使用 Visual Studio 2022 Community 自带的编译器，也能从 `PATH` 查找 `csc.exe`。
 
@@ -120,12 +145,13 @@
 
 | 版本 | 安装包 | 免安装版 |
 | --- | --- | --- |
+| [v1.4.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.4.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang-Setup-1.4.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang.exe) |
 | [v1.3.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.3.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.3.0/Shiguang-Setup-1.3.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.3.0/Shiguang.exe) |
 | [v1.2.0](https://github.com/ICE-Lico/Shiguang/tree/b4f0786fc7d652fb6f0c840aeaf42c663ebb0935) | [MSI](https://github.com/ICE-Lico/Shiguang/raw/v1.3.0/dist/Shiguang-Setup-1.2.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/raw/b4f0786fc7d652fb6f0c840aeaf42c663ebb0935/dist/Shiguang.exe) |
 | v1.1.0 | [MSI](https://github.com/ICE-Lico/Shiguang/raw/v1.3.0/dist/Shiguang-Setup-1.1.0.msi) | — |
 | v1.0.0 | [MSI](https://github.com/ICE-Lico/Shiguang/raw/v1.3.0/dist/Shiguang-Setup-1.0.0.msi) | — |
 
-回到旧版前，请先退出程序并备份 `%LOCALAPPDATA%\ShiguangPlanner`。旧版无法保存 1.4 新增的逐次专注记录。
+回到旧版前，请先退出程序并备份 `%LOCALAPPDATA%\ShiguangPlanner`。旧版重新保存数据时可能丢失新版增加的任务完成时间、语言偏好或番茄明细。
 
 ---
 

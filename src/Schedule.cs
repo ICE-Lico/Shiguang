@@ -19,7 +19,7 @@ namespace Shiguang
         public void Schedule(DateTime due,int rule,DateTime now){
             if(rule==2)due=Weekday(due);
             if(Done)SetSteps(false);
-            Due=due;Repeat=rule;MonthDay=due.Day;Nominal=When;Started=now.Ticks;Done=false;
+            Due=due;Repeat=rule;MonthDay=due.Day;Nominal=When;Started=now.Ticks;Done=false;CompletedAt=0;
         }
         public void Untime(){When=Nominal=Started=0;Repeat=MonthDay=0;}
         DateTime BaseTime {get{return Nominal>0?new DateTime(Nominal):Due;}}

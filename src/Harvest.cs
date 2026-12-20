@@ -14,39 +14,39 @@ namespace Shiguang
         bool choosingMonth;
 
         void BasketButton(Canvas p){
-            var button=Hit(p,238,8,97,29,"查看番茄菜篮",()=>{
+            var button=Hit(p,238,8,97,29,L("查看番茄菜篮","Open tomato basket"),()=>{
                 basketMonth=null;choosingMonth=false;Panel("basket");
             },Pale,10);
             var c=(Canvas)button.Content;
             if(basketBadge==null)basketBadge=art.BasketBadge();
             Pixel(c,basketBadge,6,4,20,20);
-            Label(c,"番茄菜篮",30,0,51,29,12,Accent,true);
+            Label(c,L("番茄菜篮","Basket"),30,0,51,29,12,Accent,true);
             Glyph(c,"right",80,8,13,Accent);
         }
         static DateTime MonthOf(Harvest h){return new DateTime(h.At.Year,h.At.Month,1);}
         void Basket(){
-            var c=Sheet("番茄菜篮",458);
+            var c=Sheet(L("番茄菜篮","Tomato basket"),458);
             var history=state.Timer.Harvests;
             bool filter=basketMonth.HasValue&&!choosingMonth;
             var items=filter?history.Where(h=>MonthOf(h)==basketMonth.Value).ToList():history;
             int count=items.Sum(h=>h.Count);
             RectAt(c,15,49,286,84,Pale,13);
             Pixel(c,art.TomatoBasket(count),18,51,96,80);
-            BasketTotal(c,112,82,filter?"该月收获":"累计收获",count,"颗");
+            BasketTotal(c,112,82,L(filter?"该月收获":"累计收获","Tomatoes"),count,L("颗",""));
             RectAt(c,196,67,1,48,Accent,0,48);
-            BasketTotal(c,198,101,filter?"该月专注":"累计专注",items.Sum(h=>h.Minutes),"分钟");
+            BasketTotal(c,198,101,L(filter?"该月专注":"累计专注","Focus time"),items.Sum(h=>h.Minutes),L("分钟","min"));
             if(history.Count==0){
                 Pixel(c,art.TomatoPlant(0,2),82,176,152,104);
-                Label(c,"等第一颗番茄成熟",0,294,316,27,15,Ink,true,TextAlignment.Center);
-                Label(c,"完成一轮专注，菜篮会记下时间和时长",0,324,316,22,12.5,Muted,false,TextAlignment.Center);
-                Word(c,86,380,144,36,"返回专注",()=>Panel(""),White,Accent,13,11);
+                Label(c,L("等第一颗番茄成熟","Your first tomato awaits"),0,294,316,27,15,Ink,true,TextAlignment.Center);
+                Label(c,L("完成一轮专注，菜篮会记下时间和时长","Finish a focus round to see it here."),0,324,316,22,12.5,Muted,false,TextAlignment.Center);
+                Word(c,86,380,144,36,L("返回专注","Back to focus"),()=>Panel(""),White,Accent,13,11);
                 return;
             }
 
-            var month=Hit(c,146,11,119,29,"按收获月份筛选",()=>{choosingMonth=!choosingMonth;Build();},Pale,9);
+            var month=Hit(c,146,11,119,29,L("按收获月份筛选","Filter by month"),()=>{choosingMonth=!choosingMonth;Build();},Pale,9);
             var title=(Canvas)month.Content;
             Glyph(title,"calendar",8,7,15,Accent);
-            string period=choosingMonth?"选择月份":filter?basketMonth.Value.ToString("yyyy年M月"):"全部月份";
+            string period=choosingMonth?L("选择月份","Pick month"):BasketPeriod(basketMonth);
             Label(title,period,23,0,78,29,12,Accent,true,TextAlignment.Center);
             Glyph(title,choosingMonth?"up":"down",99,8,13,Accent);
 
@@ -65,11 +65,14 @@ namespace Shiguang
         }
         void BasketTotal(Canvas c,int x,int width,string label,int value,string unit){
             Label(c,label,x,62,width,21,12,Muted,true,TextAlignment.Center);
-            Label(c,value+" "+unit,x,84,width,34,value>9999?14:17,Ink,true,TextAlignment.Center);
+            Label(c,value+(unit.Length>0?" "+unit:""),x,84,width,34,value>9999?14:17,Ink,true,TextAlignment.Center);
+        }
+        string BasketPeriod(DateTime? key){
+            return key.HasValue?DateLabel(key.Value,"yyyy年M月","MMM yyyy"):L("全部月份","All months");
         }
         void BasketChoice(Canvas row,DateTime? key,IEnumerable<Harvest> records){
             bool on=basketMonth==key;
-            string title=key.HasValue?key.Value.ToString("yyyy年M月"):"全部月份";
+            string title=BasketPeriod(key);
             var b=Hit(row,0,1,280,35,title,()=>{
                 basketMonth=key;choosingMonth=false;Build();
             },on?Pale:Clear,9);
@@ -78,31 +81,35 @@ namespace Shiguang
             Label(p,HarvestTotal(records),100,0,150,35,12,Muted,false,TextAlignment.Right);
             if(on)Glyph(p,"check",257,10,15,Accent);
         }
-        static string HarvestTotal(IEnumerable<Harvest> records){
-            return records.Sum(h=>h.Count)+" 颗  ·  "+records.Sum(h=>h.Minutes)+" 分钟";
+        string HarvestTotal(IEnumerable<Harvest> records){
+            return HarvestTotal(records.Sum(h=>h.Count),records.Sum(h=>h.Minutes));
+        }
+        string HarvestTotal(int count,int minutes){
+            return count+L(" 颗  ·  ",count==1?" round · ":" rounds · ")+minutes+L(" 分钟"," min");
         }
         void BasketDay(Canvas row,IGrouping<DateTime,Harvest> day){
             var d=day.Key;
-            string caption=d.ToString("yyyy年M月d日")+"  "+(d==Now.Date?"今天":"周"+week[(int)d.DayOfWeek]);
+            string caption=DateLabel(d,"yyyy年M月d日","MMM d, yyyy")+"  "+(d==Now.Date?L("今天","Today"):L("周","")+week[(int)d.DayOfWeek]);
             RectAt(row,0,3,280,31,Edge,9);
             Label(row,caption,9,3,146,31,12,Ink,true);
             Label(row,HarvestTotal(day),152,3,119,31,12,Muted,true,TextAlignment.Right);
         }
         void BasketFruit(Canvas row,Harvest h){
             if(h.LegacyRounds>0){
-                Label(row,"旧版汇总 · 无单次时间",9,0,144,37,12,Muted);
-                Label(row,h.Count+" 颗  ·  "+h.Minutes+" 分钟",149,0,122,37,12,Muted,true,TextAlignment.Right);
+                Label(row,L("旧版汇总 · 无单次时间","Legacy total · no times"),9,0,144,37,12,Muted);
+                Label(row,HarvestTotal(h.Count,h.Minutes),149,0,122,37,12,Muted,true,TextAlignment.Right);
                 return;
             }
             // Keep the exact date available if the day heading has scrolled out of view.
             row.Background=System.Windows.Media.Brushes.Transparent;
-            row.ToolTip=h.At.ToString("yyyy年M月d日  HH:mm:ss")+" 收获  ·  专注 "+h.Minutes+" 分钟";
+            row.ToolTip=DateLabel(h.At,"yyyy年M月d日  HH:mm:ss","'Harvested' MMM d, yyyy  HH:mm:ss")+
+                L(" 收获  ·  专注 "," · ")+h.Minutes+L(" 分钟"," min of focus");
             Pixel(row,tomatoBadge,10,9,19,19);
             Label(row,h.At.ToString("HH:mm"),39,0,56,37,15,Ink,true).FontFamily=NumberFont;
-            Label(row,"收获",86,0,34,37,12,Muted);
+            Label(row,L("收获","Done"),86,0,34,37,12,Muted);
             RectAt(row,126,16,66,5,Edge,3);
             RectAt(row,126,16,66*h.Minutes/45.0,5,Accent,3);
-            Label(row,h.Minutes+" 分钟",196,0,75,37,13,Ink,true,TextAlignment.Right);
+            Label(row,h.Minutes+L(" 分钟"," min"),196,0,75,37,13,Ink,true,TextAlignment.Right);
         }
         void BasketScroll(Canvas c,List<Action<Canvas>> lines){
             // A full history can span years. Only keep visible rows and one spare on each side.

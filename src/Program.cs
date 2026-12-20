@@ -11,21 +11,22 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 
-[assembly:AssemblyTitle("拾光计划")]
-[assembly:AssemblyProduct("拾光计划")]
-[assembly:AssemblyDescription("桌面日历与四象限计划")]
-[assembly:AssemblyVersion("1.4.0.0")]
-[assembly:AssemblyFileVersion("1.4.0.0")]
+[assembly:AssemblyTitle("拾光计划 · Shiguang")]
+[assembly:AssemblyProduct("拾光计划 · Shiguang")]
+[assembly:AssemblyDescription("桌面日历与四象限计划 · Desktop calendar and planner")]
+[assembly:AssemblyVersion("1.5.0.0")]
+[assembly:AssemblyFileVersion("1.5.0.0")]
 namespace Shiguang
 {
     static class Program
     {
-        public const string Title="拾光计划";
+        public static bool English=State.SystemLanguage==2;
+        public static string Title {get{return English?"Shiguang":"拾光计划";}}
         public static string InstanceName=@"Local\ShiguangPlanner.Open.90AA43B5";
         public static string Dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShiguangPlanner");
         static void Error(Exception ex){
             try{Directory.CreateDirectory(Dir); File.AppendAllText(Path.Combine(Dir,"error.log"),DateTime.Now+"  "+ex+Environment.NewLine);}catch{}
-            MessageBox.Show("启动或运行遇到问题，请重新打开拾光计划。\n已保存的数据会保留。\n\n"+ex.Message,Title,MessageBoxButton.OK,MessageBoxImage.Error);
+            MessageBox.Show((English?"Please reopen Shiguang. Your saved data is still available.\n\n":"启动或运行遇到问题，请重新打开拾光计划。\n已保存的数据会保留。\n\n")+ex.Message,Title,MessageBoxButton.OK,MessageBoxImage.Error);
         }
         [STAThread] public static void Main(){
             try{
@@ -81,9 +82,7 @@ namespace Shiguang
         Window key;
         double scale=1;
         bool ready,savingError,closing;
-        static readonly string[] sizes={"小巧","标准","舒展"};
         static readonly double[] factors={0.86,1,1.16};
-        static readonly string[] themes={"海风假日","林间小屋","初雪圣诞"};
         const string AutoPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
         static bool Auto{
             get{try{using(var key=Registry.CurrentUser.OpenSubKey(AutoPath)) return key!=null && key.GetValue("ShiguangPlanner")!=null;}catch{return false;}}
@@ -95,11 +94,11 @@ namespace Shiguang
         public Widget(State data,LocalStore disk)
         {
             store=disk; state=data;MigrateBoard(data);
-            Title=Program.Title; WindowStyle=WindowStyle.None;
+            ApplyLanguage(); WindowStyle=WindowStyle.None;
             AllowsTransparency=true; Background=Brushes.Transparent;
             ResizeMode=ResizeMode.NoResize; ShowInTaskbar=false; ShowActivated=false;
             Topmost=data.Always; WindowStartupLocation=WindowStartupLocation.Manual;
-            FontFamily=BodyFont; Foreground=Brushes.Black;
+            Foreground=Brushes.Black;
             TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
             TextOptions.SetTextRenderingMode(this,TextRenderingMode.Grayscale);
             Content=new Viewbox{Child=root,Stretch=Stretch.Fill};
@@ -130,7 +129,8 @@ namespace Shiguang
             tick.Interval=TimeSpan.FromMilliseconds(166.67);
             tick.Tick+=(s,e)=>RefreshTime();
             night=Time.Night(Now); alert=state.Ringing(Now).Count>0;
-            Width=(W+2*Pad)*factors[data.Size];Height=(H+2*Pad)*factors[data.Size];
+            scale=factors[data.Size]; SetCanvasHeight(data.Mini);
+            Width=(W+2*Pad)*scale;Height=root.Height*scale;
             var work=SystemParameters.WorkArea;
             Left=data.Positioned?data.Left:work.Right-Width-12;
             Top=data.Positioned?data.Top:work.Top+18;
@@ -140,8 +140,8 @@ namespace Shiguang
         void Resize(bool anchor){
             double old=Width;
             var work=Native.Work(Left+Width/2,Top+Height/2);
-            scale=Math.Min(factors[state.Size], Math.Min(work.Width/(W+Pad*2),work.Height/(H+Pad*2)));
-            Width=(W+2*Pad)*scale; Height=(H+2*Pad)*scale;
+            scale=Math.Min(factors[state.Size], Math.Min(work.Width/(W+Pad*2),work.Height/root.Height));
+            Width=(W+2*Pad)*scale; Height=root.Height*scale;
             if(anchor && Left+old*.5>work.X+work.Width*.5) Left+=old-Width;
             Left=Math.Max(work.Left,Math.Min(Left,work.Right-Width));
             Top=Math.Max(work.Top,Math.Min(Top,work.Bottom-Height));
@@ -161,24 +161,29 @@ namespace Shiguang
             catch(Exception ex){
                 if(savingError)return;
                 savingError=true;
-                MessageBox.Show("暂时无法保存。请检查可用空间和文件夹权限。\n"+ex.Message,Title);
+                MessageBox.Show(L("暂时无法保存。请检查可用空间和文件夹权限。\n","Could not save. Check disk space and folder permissions.\n")+ex.Message,Title);
             }
         }
         void CreateTray(){
             icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             tray=new Forms.NotifyIcon{Text=Title,Icon=icon};
             var menu=new Forms.ContextMenuStrip();
-            menu.Items.Add("打开拾光计划",null,(s,e)=>Reveal());
-            var lockItem=menu.Items.Add("锁定",null,(s,e)=>{if(!IsVisible)Show();Lock(!state.Locked);});
-            var pinItem=menu.Items.Add("置顶",null,(s,e)=>Pin());
-            var hide=menu.Items.Add("隐藏到托盘",null,(s,e)=>{if(IsVisible)Hide();else Reveal();});
+            var open=menu.Items.Add("",null,(s,e)=>Reveal());
+            var mini=menu.Items.Add("",null,(s,e)=>{Reveal();ToggleMini();});
+            var lockItem=menu.Items.Add("",null,(s,e)=>{if(!IsVisible)Show();Lock(!state.Locked);});
+            var pinItem=menu.Items.Add("",null,(s,e)=>Pin());
+            var hide=menu.Items.Add("",null,(s,e)=>{if(IsVisible)Hide();else Reveal();});
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("退出",null,(s,e)=>Close());
+            var exit=menu.Items.Add("",null,(s,e)=>Close());
             menu.Opening+=(s,e)=>{
-                lockItem.Text=state.Locked?"解锁编辑":"锁定并穿透";
+                open.Text=L("打开拾光计划","Open Shiguang");
+                mini.Text=state.Mini?L("展开计划","Show planner"):L("迷你时钟","Mini clock");
+                mini.Enabled=editor==null&&panel=="";
+                exit.Text=L("退出","Quit");
+                lockItem.Text=state.Locked?L("解锁编辑","Unlock"):L("锁定并穿透","Lock and click through");
                 lockItem.Enabled=editor==null;
-                pinItem.Text=state.Always?"取消置顶":"始终置顶";
-                hide.Text=IsVisible?"隐藏到托盘":"显示窗口";
+                pinItem.Text=PinTip;
+                hide.Text=IsVisible?L("隐藏到托盘","Hide to tray"):L("显示窗口","Show window");
             };
             tray.ContextMenuStrip=menu;
             tray.MouseClick+=(s,e)=>{if(e.Button==Forms.MouseButtons.Left)Reveal();};
@@ -225,7 +230,7 @@ namespace Shiguang
             }
             key.Topmost=Topmost;
             var c=new Canvas{Width=30,Height=30};
-            IconButton(c,0,0,30,30,"lock",White,"解锁编辑",()=>Lock(false),Accent,15);
+            IconButton(c,0,0,30,30,"lock",White,L("解锁编辑","Unlock"),()=>Lock(false),Accent,15);
             key.Content=new Viewbox{Child=c};
             PositionKey();
             if(!key.IsVisible)key.Show();
