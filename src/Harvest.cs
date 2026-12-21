@@ -106,9 +106,14 @@ namespace Shiguang
                 L(" 收获  ·  专注 "," · ")+h.Minutes+L(" 分钟"," min of focus");
             Pixel(row,tomatoBadge,10,9,19,19);
             Label(row,h.At.ToString("HH:mm"),39,0,56,37,15,Ink,true).FontFamily=NumberFont;
-            Label(row,L("收获","Done"),86,0,34,37,12,Muted);
-            RectAt(row,126,16,66,5,Edge,3);
-            RectAt(row,126,16,66*h.Minutes/45.0,5,Accent,3);
+            if(!string.IsNullOrWhiteSpace(h.TaskName)){
+                row.ToolTip+="\n"+h.TaskName;
+                Label(row,OneLine(h.TaskName),88,0,110,37,12,Ink);
+            }else{
+                Label(row,L("收获","Done"),86,0,34,37,12,Muted);
+                RectAt(row,126,16,66,5,Edge,3);
+                RectAt(row,126,16,66*Math.Min(1,h.Minutes/45.0),5,Accent,3);
+            }
             Label(row,h.Minutes+L(" 分钟"," min"),196,0,75,37,13,Ink,true,TextAlignment.Right);
         }
         void BasketScroll(Canvas c,List<Action<Canvas>> lines){

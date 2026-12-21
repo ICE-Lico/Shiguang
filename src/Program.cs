@@ -14,8 +14,8 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("拾光计划 · Shiguang")]
 [assembly:AssemblyProduct("拾光计划 · Shiguang")]
 [assembly:AssemblyDescription("桌面日历与四象限计划 · Desktop calendar and planner")]
-[assembly:AssemblyVersion("1.5.0.0")]
-[assembly:AssemblyFileVersion("1.5.0.0")]
+[assembly:AssemblyVersion("1.6.0.0")]
+[assembly:AssemblyFileVersion("1.6.0.0")]
 namespace Shiguang
 {
     static class Program
@@ -93,7 +93,7 @@ namespace Shiguang
         }
         public Widget(State data,LocalStore disk)
         {
-            store=disk; state=data;MigrateBoard(data);
+            store=disk;state=data;MigrateBoard(data);state.InitTracking(store?.Folder);
             ApplyLanguage(); WindowStyle=WindowStyle.None;
             AllowsTransparency=true; Background=Brushes.Transparent;
             ResizeMode=ResizeMode.NoResize; ShowInTaskbar=false; ShowActivated=false;
@@ -105,7 +105,7 @@ namespace Shiguang
             PreviewKeyDown+=Keys;
             SourceInitialized+=(s,e)=>{
                 Native.Mode(this,state.Locked);
-                if(!InTest){CreateTray();SystemEvents.DisplaySettingsChanged+=DisplayChange;}
+                if(!InTest){CreateTray();SystemEvents.DisplaySettingsChanged+=DisplayChange;RegisterQuick();}
             };
             Loaded+=(s,e)=>{
                 ready=true;
@@ -121,14 +121,14 @@ namespace Shiguang
             };
             LocationChanged+=(s,e)=>{if(ready && key!=null && key.IsVisible)PositionKey();};
             Closing+=(s,e)=>{
-                closing=true; tick.Stop();
-                if(!InTest)SystemEvents.DisplaySettingsChanged-=DisplayChange;
+                closing=true;tick.Stop();StopRoll();
+                if(!InTest){DisposeQuick();SystemEvents.DisplaySettingsChanged-=DisplayChange;}
                 if(key!=null)key.Close();
                 Save();DisposeTray();
             };
             tick.Interval=TimeSpan.FromMilliseconds(166.67);
             tick.Tick+=(s,e)=>RefreshTime();
-            night=Time.Night(Now); alert=state.Ringing(Now).Count>0;
+            night=Time.Night(Now);fujiPhase=FujiTime(Now);alert=state.Ringing(Now).Count>0;
             scale=factors[data.Size]; SetCanvasHeight(data.Mini);
             Width=(W+2*Pad)*scale;Height=root.Height*scale;
             var work=SystemParameters.WorkArea;
@@ -157,7 +157,7 @@ namespace Shiguang
             if(ready && WindowState==WindowState.Normal){
                 state.Left=Left;state.Top=Top;state.Positioned=true;
             }
-            try{store.Save(state);savingError=false;}
+            try{state.TrackChanges();store.Save(state);savingError=false;}
             catch(Exception ex){
                 if(savingError)return;
                 savingError=true;
@@ -169,6 +169,7 @@ namespace Shiguang
             tray=new Forms.NotifyIcon{Text=Title,Icon=icon};
             var menu=new Forms.ContextMenuStrip();
             var open=menu.Items.Add("",null,(s,e)=>Reveal());
+            var quick=menu.Items.Add("",null,(s,e)=>ShowQuick());
             var mini=menu.Items.Add("",null,(s,e)=>{Reveal();ToggleMini();});
             var lockItem=menu.Items.Add("",null,(s,e)=>{if(!IsVisible)Show();Lock(!state.Locked);});
             var pinItem=menu.Items.Add("",null,(s,e)=>Pin());
@@ -177,6 +178,7 @@ namespace Shiguang
             var exit=menu.Items.Add("",null,(s,e)=>Close());
             menu.Opening+=(s,e)=>{
                 open.Text=L("打开拾光计划","Open Shiguang");
+                quick.Text=L("快速记录","Quick add");
                 mini.Text=state.Mini?L("展开计划","Show planner"):L("迷你时钟","Mini clock");
                 mini.Enabled=editor==null&&panel=="";
                 exit.Text=L("退出","Quit");

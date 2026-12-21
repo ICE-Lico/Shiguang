@@ -8,9 +8,11 @@ using System.Windows.Media.Imaging;
 
 namespace Shiguang
 {
-    [DataContract] sealed class Harvest
+    [DataContract] sealed partial class Harvest
     {
         // Keep the local wall clock as seen at harvest, even after a timezone change.
+        [DataMember] public string Id=Guid.NewGuid().ToString("N");
+        [DataMember(EmitDefaultValue=false)] public string TaskId, TaskName;
         [DataMember] public long LocalTicks;
         [DataMember] public int Minutes;
         [DataMember(EmitDefaultValue=false)] public int LegacyRounds;
@@ -18,7 +20,7 @@ namespace Shiguang
         public int Count {get{return LegacyRounds>0?LegacyRounds:1;}}
     }
 
-    [DataContract] sealed class FocusSession
+    [DataContract] sealed partial class FocusSession
     {
         public const int DefaultMinutes=25;
         [DataMember] public int Minutes=DefaultMinutes;
@@ -37,17 +39,21 @@ namespace Shiguang
         public bool Running {get{return endUtc>0;}}
         public bool Paused {get{return pausedTicks>0;}}
         public bool InProgress {get{return Running||Paused;}}
-        public bool Rest {get{return Minutes==5;}}
+        // v1.5 stored every 5-minute session as a break. A custom five-minute
+        // focus period explicitly opts into work, including across a restart.
+        [DataMember(EmitDefaultValue=false)] bool fiveMinuteWork;
+        [DataMember(EmitDefaultValue=false)] public string TaskId, TaskName;
+        public bool Rest {get{return Minutes==5&&!fiveMinuteWork;}}
         public DateTime EndsAt {get{return new DateTime(endUtc,DateTimeKind.Utc).ToLocalTime();}}
         long Duration {get{return Minutes*TimeSpan.TicksPerMinute;}}
         public int TodayCount(DateTime now){return harvests.Where(h=>h.At.Date==now.Date).Sum(h=>h.Count);}
         public int TodayMinutes(DateTime now){return harvests.Where(h=>h.At.Date==now.Date).Sum(h=>h.Minutes);}
-        static bool WorkPeriod(int n){return n==15||n==25||n==45;}
+        static bool WorkPeriod(int n){return n>=1&&n<=180;}
 
         [OnDeserialized] void Normalize(StreamingContext context){
             if(harvests==null)harvests=new List<Harvest>();
             if(statsDay>0&&rounds>0)
-                harvests.Add(new Harvest{LocalTicks=statsDay,Minutes=minutesToday,LegacyRounds=rounds});
+                harvests.Add(new Harvest{Id=null,LocalTicks=statsDay,Minutes=minutesToday,LegacyRounds=rounds});
             statsDay=rounds=minutesToday=0;
             harvests.RemoveAll(h=>h==null||h.LocalTicks<=0||h.LocalTicks>DateTime.MaxValue.Ticks||
                 (h.LegacyRounds==0?!WorkPeriod(h.Minutes):h.LegacyRounds<1||h.Minutes<1));
@@ -66,14 +72,15 @@ namespace Shiguang
             return (int)((Left(now)+TimeSpan.TicksPerSecond-1)/TimeSpan.TicksPerSecond);
         }
         public double Fraction(DateTime now){return 1-Left(now)/(double)Duration;}
-        public void Select(int minutes){
-            if(!WorkPeriod(minutes)&&minutes!=5)throw new ArgumentOutOfRangeException("minutes");
+        public void Select(int minutes,bool work=false){
+            if(!WorkPeriod(minutes))throw new ArgumentOutOfRangeException("minutes");
             Stop();
-            Minutes=minutes;
+            Minutes=minutes;fiveMinuteWork=work&&minutes==5;
             if(!Rest)LastFocus=minutes;
         }
-        public void Start(int minutes,DateTime now){
-            Select(minutes);
+        public void Start(int minutes,DateTime now,Entry task=null,bool work=false){
+            Select(minutes,work);
+            if(!Rest&&task!=null){TaskId=task.Id;TaskName=task.Text;}
             endUtc=now.ToUniversalTime().Ticks+Duration;
         }
         public void Pause(DateTime now){
@@ -84,10 +91,10 @@ namespace Shiguang
             if(!Paused)return;
             endUtc=now.ToUniversalTime().Ticks+pausedTicks;pausedTicks=0;
         }
-        public void Stop(){endUtc=pausedTicks=0;Finished=false;}
+        public void Stop(){endUtc=pausedTicks=0;Finished=false;TaskId=TaskName=null;}
         public bool Advance(DateTime now){
             if(!Running||Left(now)>0)return false;
-            if(!Rest)harvests.Add(new Harvest{LocalTicks=EndsAt.Ticks,Minutes=Minutes});
+            if(!Rest)harvests.Add(new Harvest{LocalTicks=EndsAt.Ticks,Minutes=Minutes,TaskId=TaskId,TaskName=TaskName});
             endUtc=0;Finished=true;
             return true;
         }
@@ -101,7 +108,7 @@ namespace Shiguang
         Image focusPlant;
         int plantStage=-1,shownSeconds=-1;
         readonly BitmapSource[] plantFrames=new BitmapSource[24];
-        static readonly int[] focusLengths={15,25,45,5};
+        static readonly int[] focusLengths={15,25,45,0,5};
         static readonly string[] growthZh={"小苗刚发芽","又长出两片叶子","番茄开花了","结出小青果","番茄快熟了"};
         static readonly string[] growthEn={"A little sprout peeks out","Two new leaves unfurl","The first flowers open","A tiny green tomato appears","Almost ripe!"};
 
@@ -125,7 +132,7 @@ namespace Shiguang
                     tray.ShowBalloonTip(5000,Title+L(" · 番茄专注"," · Focus"),message,System.Windows.Forms.ToolTipIcon.Info);
                 }
             }
-            if(completed&&(panel=="weekly"||panel=="basket")){Build();return;}
+            if(completed&&(Compact||panel=="weekly"||panel=="basket"||panel=="distribution"||panel=="actions"||panel=="pick")){Build();return;}
             if(state.Tab!=2||focusArea==null||focusArea.Parent!=surface)return;
             if(completed)DrawFocus(now);
             else if(IsVisible||InTest)UpdateFocus(now);
@@ -168,19 +175,29 @@ namespace Shiguang
                 RunningButtons(Area(p,18,290,316,42),false);
             }else{
                 RectAt(p,18,244,316,36,Edge,11);
-                for(int i=0;i<focusLengths.Length;i++){
-                    int length=focusLengths[i];bool selected=length==t.Minutes;
-                    Word(p,21+i*77,247,i==3?79:76,30,length==5?L("休息 5 分","5 min break"):length+L(" 分钟"," min"),
-                        ()=>{t.Select(length);Commit();},selected?Accent:Muted,selected?White:Clear,12,9,selected);
+                int x=21;
+                foreach(int length in focusLengths){
+                    bool custom=length==0;
+                    bool selected=custom?!t.Rest&&(t.Minutes==5||!focusLengths.Contains(t.Minutes)):
+                        length==5?t.Rest:length==t.Minutes;
+                    int width=custom?74:length==5?83:51;
+                    string label=length==5?L("休息 5 分","5 min break"):
+                        custom&&!selected?L("自定义","Custom"):custom&&t.Minutes==5?L("专注 5 分","Focus 5m"):
+                        (custom?t.Minutes:length)+L(" 分"," min");
+                    Word(p,x,247,width,30,label,()=>{
+                        if(custom){OpenDuration(state.Current);return;}
+                        t.Select(length);Commit();
+                    },selected?Accent:Muted,selected?White:Clear,12,9,selected);
+                    x+=width;
                 }
                 if(t.Finished){
-                    Word(p,18,290,152,42,t.Rest?L("再休息 5 分钟","5 more minutes"):L("再来一轮","Another round"),()=>BeginTimer(t.Minutes),Accent,Pale,13,12);
+                    Word(p,18,290,152,42,t.Rest?L("再休息 5 分钟","5 more minutes"):L("再来一轮","Another round"),()=>BeginTimer(t.Minutes,!t.Rest),Accent,Pale,13,12);
                     Word(p,180,290,154,42,t.Rest?L("专注 "+t.LastFocus+" 分钟","Focus for "+t.LastFocus+" min"):L("休息 5 分钟","Take a 5 min break"),
-                        ()=>BeginTimer(t.Rest?t.LastFocus:5),White,Accent,13,12);
-                }else Word(p,18,290,316,42,t.Rest?L("开始休息","Start break"):L("开始专注","Start focus"),()=>BeginTimer(t.Minutes),White,Accent,14,12);
+                        ()=>BeginTimer(t.Rest?t.LastFocus:5,t.Rest),White,Accent,13,12);
+                }else Word(p,18,290,316,42,t.Rest?L("开始休息","Start break"):L("开始专注","Start focus"),()=>BeginTimer(t.Minutes,!t.Rest),White,Accent,14,12);
             }
         }
-        void BeginTimer(int minutes){state.Timer.Start(minutes,Now);Commit();}
+        void BeginTimer(int minutes,bool work){state.Timer.Start(minutes,Now,state.Current,work);Commit();}
         void RunningButtons(Canvas row,bool confirm){
             var t=state.Timer;
             row.Children.Clear();
@@ -209,6 +226,13 @@ namespace Shiguang
                 else if(t.Paused)focusStatus.Text=L("专注已暂停","Focus paused");
                 else if(!t.Running)focusStatus.Text=L("专注一轮，等番茄成熟","Focus for a round to grow a tomato");
                 else focusStatus.Text=(En?growthEn:growthZh)[stage];
+                string task=t.InProgress||t.Finished?t.TaskName:state.Current?.Text;
+                if(!t.Rest&&!string.IsNullOrEmpty(task)){
+                    focusStatus.Text=(t.Paused?L("暂停","Paused"):t.Finished?L("已收获","Harvested"):L("专注","Focus"))+"  ·  "+OneLine(task);
+                    var holder=(Border)focusStatus.Parent;
+                    holder.Background=System.Windows.Media.Brushes.Transparent;
+                    holder.IsHitTestVisible=true;holder.ToolTip=task;
+                }
             }
             int index=t.Paused?0:frame/2;
             focusPlant.Source=plantFrames[index]??(plantFrames[index]=art.TomatoPlant(plantStage,index));

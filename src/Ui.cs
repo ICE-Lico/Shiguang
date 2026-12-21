@@ -19,14 +19,14 @@ namespace Shiguang
         static readonly FontFamily EnglishFont=new FontFamily("Segoe UI, Microsoft YaHei UI");
         FontFamily BodyFont {get{return En?EnglishFont:ChineseFont;}}
         static readonly FontFamily NumberFont=new FontFamily("Segoe UI");
-        int Ink {get{return alert?0x60272c:state.Theme==1?0x233e3a:0x203852;}}
-        int Muted {get{return alert?0x95575a:state.Theme==1?0x607b73:0x647c93;}}
-        int Accent {get{return alert?0xb83e43:new[]{0x1579c0,0x26775a,0x187857}[state.Theme];}}
-        int Pale {get{return alert?0xffc4c1:new[]{0xe3f3ff,0xe2f3e9,0xe1f4ea}[state.Theme];}}
-        int Paper {get{return alert?0xffe1dd:new[]{0xfffefa,0xfdfff9,0xfafcff}[state.Theme];}}
-        int Edge {get{return alert?0xf4b5b1:state.Theme==1?0xdfece3:0xe2eaf1;}}
-        int Warm {get{return alert?0xef6661:new[]{0xffc846,0xffc865,0xea5148}[state.Theme];}}
-        int HeadInk {get{return alert?0x6f262a:night&&state.Theme==1?White:state.Theme==1?0x124745:0x123f64;}}
+        int Ink {get{return alert?0x60272c:state.Theme==3?0x493f54:state.Theme==1?0x233e3a:0x203852;}}
+        int Muted {get{return alert?0x95575a:state.Theme==3?0x79667a:state.Theme==1?0x607b73:0x647c93;}}
+        int Accent {get{return alert?0xb83e43:new[]{0x1579c0,0x26775a,0x187857,0xb03f6a}[state.Theme];}}
+        int Pale {get{return alert?0xffc4c1:new[]{0xe3f3ff,0xe2f3e9,0xe1f4ea,0xffe5ee}[state.Theme];}}
+        int Paper {get{return alert?0xffe1dd:new[]{0xfffefa,0xfdfff9,0xfafcff,0xfffbfc}[state.Theme];}}
+        int Edge {get{return alert?0xf4b5b1:state.Theme==3?0xf1e5ec:state.Theme==1?0xdfece3:0xe2eaf1;}}
+        int Warm {get{return alert?0xef6661:new[]{0xffc846,0xffc865,0xea5148,0xe98da8}[state.Theme];}}
+        int HeadInk {get{return alert?0x6f262a:state.Theme==3?(fujiPhase==3?White:0x433750):night&&state.Theme==1?White:state.Theme==1?0x124745:0x123f64;}}
         static readonly Dictionary<long,SolidColorBrush> brushes=new Dictionary<long,SolidColorBrush>();
         static SolidColorBrush B(int rgb,int a=255){
             if(rgb==Clear)return Brushes.Transparent;
@@ -72,6 +72,7 @@ namespace Shiguang
             {"bell","M3,14 Q5,11 5,8 A5,5 0 1 1 15,8 Q15,11 17,14 Z M8,17 Q10,19.2 12,17 M10,2 V3"},
             {"done","M16,9 A7,7 0 1 1 10,3 M7,9 L10,12 17,4"},
             {"minus","M4,10 H16"},
+            {"copy","M7,7 H18 V18 H7 Z M4,13 H2 V2 H13 V4"},
             {"edit","M4,12 L13.5,2.5 17.5,6.5 8,16 3,17 Z M11,5 L15,9"}
         };
         static void Glyph(Canvas p,string id,double x,double y,double size,int color,double weight=1.85){

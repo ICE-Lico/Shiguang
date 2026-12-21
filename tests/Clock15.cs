@@ -22,6 +22,12 @@ namespace Shiguang
             Assert(state.Locked&&state.Mini&&key.IsVisible&&WindowFromPoint(unlock)==Native.Handle(key),
                 "independent unlock button stays visible over a locked mini clock");
             Assert(WindowFromPoint(body)==Native.Handle(behind),"locked mini clock passes clicks through");
+            var sample=new Entry{Text="Task strip"};
+            state.Items.Add(sample);state.CurrentId=sample.Id;Build();SyncKey();Pump();
+            var stripPoint=PointToScreen(new Point(75,Pad+Head+16));
+            Assert(Height==180&&WindowFromPoint(new System.Drawing.Point((int)stripPoint.X,(int)stripPoint.Y))==Native.Handle(behind)
+                &&WindowFromPoint(unlock)==Native.Handle(key),"locked task strip passes through while the unlock icon remains clickable");
+            state.CurrentId=null;state.Items.Remove(sample);Build();SyncKey();Pump();
             var button=(((Viewbox)key.Content).Child as Canvas).Children.OfType<Button>().Single();
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));Pump();
             Assert(!state.Locked&&!key.IsVisible&&state.Mini,"mini unlock restores editing without expanding");

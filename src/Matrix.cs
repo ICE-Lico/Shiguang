@@ -45,6 +45,8 @@ namespace Shiguang
         void MatrixPage(){
             Label(surface,L("四象限","Priorities"),16,Head+3,110,34,17,Ink,true);
             Axes();
+            var pick=Hit(surface,225,Head+7,34,28,L("帮我选一件","Pick a task"),OpenPick,Pale,9);
+            Die((Canvas)pick.Content,7,4,20,5);
             int count=state.Items.Count(i=>i.Done);
             var lists=Hit(surface,265,Head+7,75,28,L("搜索计划 (Ctrl+F) · 已完成 "+count+" 项","Search tasks (Ctrl+F) · "+count+" done"),()=>Panel("lists"),Pale,9);
             Glyph((Canvas)lists.Content,"done",12,6,16,Accent);
@@ -75,6 +77,7 @@ namespace Shiguang
                     };
                     foreach(Entry it in entries){
                         var card=Card(list,it.X,it.Y+1,it,false);
+                        card.PreviewMouseRightButtonUp+=(s,e)=>{e.Handled=true;if(dragging==null)OpenActions(it);};
                         card.PreviewMouseLeftButtonDown+=(s,e)=>{e.Handled=true;BeginDrag(card,it,e.GetPosition(surface));};
                         card.MouseMove+=(s,e)=>{if(dragging==it && e.LeftButton==MouseButtonState.Pressed)Drag(e.GetPosition(surface));};
                         card.MouseLeftButtonUp+=(s,e)=>{if(dragging==it){e.Handled=true;DropCard(e.GetPosition(surface));}};
@@ -137,8 +140,13 @@ namespace Shiguang
             string tip=i.Text+(i.Timed?"\n"+DateLabel(i.Due,"yyyy年M月d日  HH:mm","MMM d, yyyy  HH:mm"):"")+
                 (i.Repeat!=0?"  ·  "+Rule(i.Repeat):"")+(i.HasSteps?L("\n子任务  ","\nSubtasks  ")+i.StepSummary:"");
             if(!floats){
+                if(i.Id==state.CurrentId){
+                    bg.BorderBrush=B(Accent);bg.BorderThickness=new Thickness(1);
+                    tip=L("当前任务  ·  ","Current  ·  ")+tip;
+                }
+                if(i.Estimate>0)tip+=L("\n预计 ","\nEstimated ")+i.Estimate+L(" 分钟"," min");
                 c.Cursor=Cursors.Hand;
-                c.ToolTip=tip+L("\n单击编辑，拖动调整位置","\nClick to edit, drag to move");
+                c.ToolTip=tip+L("\n单击编辑，拖动调整位置，右键更多","\nClick to edit, drag to move, right-click for more");
                 ToolTipService.SetInitialShowDelay(c,360);
                 Hit(c,0,0,CheckW,CardH,L("完成「"+i.Text+"」","Mark “"+i.Text+"” as done"),()=>Finish(i),Clear,7);
             }

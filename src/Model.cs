@@ -9,6 +9,9 @@ namespace Shiguang
 {
     [DataContract] partial class Entry
     {
+        [DataMember] public string Id=Guid.NewGuid().ToString("N");
+        [DataMember(EmitDefaultValue=false)] public int Estimate;
+        [DataMember(EmitDefaultValue=false)] public long CreatedAt=DateTime.Now.Ticks;
         [DataMember] public string Text;
         // Wall-clock minutes are deliberately local. Changing zones keeps a 9 am reminder at 9 am.
         [DataMember] public long When;
@@ -33,13 +36,16 @@ namespace Shiguang
             return day.Date.AddHours(9);
         }
     }
-    [DataContract] class State
+    [DataContract] partial class State
     {
         [DataMember] public FocusSession Timer=new FocusSession();
         [DataMember] public List<Entry> Items=new List<Entry>();
         [DataMember] public int Theme=0,Size=1,Tab=0;
         [DataMember] public bool FreeLayout=true;
         [DataMember] public bool Mini;
+        [DataMember(EmitDefaultValue=false)] public bool HideCurrent;
+        [DataMember(EmitDefaultValue=false)] public string CurrentId;
+        public Entry Current {get{return string.IsNullOrEmpty(CurrentId)?null:Items.FirstOrDefault(i=>!i.Done&&i.Id==CurrentId);}}
         [DataMember] public int Language=SystemLanguage;
         public static int SystemLanguage {get{return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?1:2;}}
         [DataMember] public bool Always=false,Locked=false,Positioned=false;
@@ -55,26 +61,30 @@ namespace Shiguang
         }
         public void Complete(Entry item,DateTime now){
             if(item.History)return;
-            if(!item.Done)item.SetSteps(true);
+            if(!item.Done){
+                item.SetSteps(true);
+                if(CurrentId==item.Id)CurrentId=null;
+            }
             if(item.Done||item.Repeat==0){
                 item.Done=!item.Done;item.CompletedAt=item.Done?now.Ticks:0;return;
             }
             // Keep a distinct, read-only occurrence. The live card stays in its quadrant.
             var next=item.Next(now>item.Due?now:item.Due);
             if(!next.HasValue){item.Done=true;item.CompletedAt=now.Ticks;return;}
-            Items.Add(new Entry{Text=item.Text,Zone=item.Zone,Due=item.Due,Repeat=item.Repeat,Done=true,History=true,CompletedAt=now.Ticks,Steps=item.CopySteps()});
+            RecordOccurrence(item,now);
             item.SetSteps(false);
             item.Started=now.Ticks;item.Nominal=next.Value.Ticks;item.Due=next.Value;
         }
         public IEnumerable<Entry> Zone(int z){return Items.Where(i=>!i.Done && i.Zone==z);}
         public void Validate(){
-            Theme=Math.Max(0,Math.Min(2,Theme)); Size=Math.Max(0,Math.Min(2,Size)); Tab=Tab>=0&&Tab<=2?Tab:0;
+            Theme=Math.Max(0,Math.Min(3,Theme)); Size=Math.Max(0,Math.Min(2,Size)); Tab=Tab>=0&&Tab<=2?Tab:0;
             if(Language!=1&&Language!=2)Language=1; // Existing profiles used Chinese.
             if(Timer==null)Timer=new FocusSession();
             if(Items==null) throw new InvalidDataException();
             Items.RemoveAll(i=>i==null||string.IsNullOrWhiteSpace(i.Text));
             foreach(var i in Items){
                 if(i.Steps!=null)i.Steps.RemoveAll(step=>step==null||String.IsNullOrWhiteSpace(step.Text));
+                i.Estimate=Math.Max(0,Math.Min(i.Estimate,1440));
                 i.Zone=Math.Max(0,Math.Min(3,i.Zone));
                 if(i.When<0 || i.When>DateTime.MaxValue.Ticks) throw new InvalidDataException();
                 if(!i.Timed||i.Repeat<0||i.Repeat>4)i.Repeat=0;

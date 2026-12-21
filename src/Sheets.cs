@@ -26,45 +26,50 @@ namespace Shiguang
             return c;
         }
         void Toggle(Canvas c,int y,string name,bool on,Action click){
-            var b=Hit(c,12,y,292,44,name,click);
+            var b=Hit(c,12,y,292,36,name,click);
             var a=(Canvas)b.Content;
-            Label(a,name,7,0,189,44,13,Ink,true);
-            RectAt(a,246,11,39,22,on?Accent:0xced9e2,12);
-            RectAt(a,on?265:249,14,16,16,White,8).Effect=Shadow(2,.8,.14);
+            Label(a,name,7,0,228,36,12.5,Ink,true);
+            RectAt(a,246,8,39,20,on?Accent:0xced9e2,11);
+            RectAt(a,on?266:249,10,16,16,White,8).Effect=Shadow(2,.8,.14);
         }
         void Settings(){
             var c=Sheet(L("外观与设置","Settings"),438);
-            Label(c,L("语言","Language"),18,47,155,22,12,Muted,true);
-            RectAt(c,16,73,284,37,Edge,11);
+            Label(c,L("语言","Language"),18,43,155,20,12,Muted,true);
+            RectAt(c,16,64,284,36,Edge,11);
             for(int j=0;j<2;++j){
                 bool english=j==1,on=En==english;
-                Word(c,19+139*j,76,138,31,english?"English":"简体中文",()=>ChangeLanguage(english),
+                Word(c,19+139*j,67,138,30,english?"English":"简体中文",()=>ChangeLanguage(english),
                     on?White:Muted,on?Accent:Clear,12.5,9,on);
             }
-            Label(c,L("主题","Theme"),18,119,80,22,12,Muted,true);
-            for(int j=0;j<3;++j){
+            Label(c,L("主题","Theme"),18,105,80,21,12,Muted,true);
+            for(int j=0;j<4;++j){
                 int i=j;bool on=state.Theme==i;
-                var b=Hit(c,15+97*i,145,92,67,themes[i],()=>{state.Theme=i;Commit();},on?Pale:Edge,11);
+                var b=Hit(c,16+72*i,127,68,54,themes[i],()=>{state.Theme=i;Commit();},on?Pale:Edge,9);
                 var a=(Canvas)b.Content;
-                var img=Pixel(a,art.Image(i,0,night),4,4,84,35);
-                img.Clip=new RectangleGeometry(new Rect(0,0,84,35),8,8);
-                if(on){var border=RectAt(a,0,0,92,67,Clear,11,255,Accent);
+                var img=Pixel(a,art.Image(i,0,night,fujiPhase),3,3,62,27);
+                img.Clip=new RectangleGeometry(new Rect(0,0,62,27),6,6);
+                if(on){var border=RectAt(a,0,0,68,54,Clear,9,255,Accent);
                     border.BorderThickness=new Thickness(1.5);border.IsHitTestVisible=false;}
-                Label(a,themes[i],0,39,92,26,12,on?Accent:Ink,on,TextAlignment.Center);
+                Label(a,themes[i],0,30,68,23,En?11:11.5,on?Accent:Ink,on,TextAlignment.Center);
             }
-            Label(c,L("窗口大小","Window size"),18,220,111,24,12,Muted,true);
-            RectAt(c,16,248,284,37,Edge,11);
+            Label(c,L("窗口大小","Size"),18,189,63,33,12.5,Ink,true);
+            RectAt(c,83,189,217,33,Edge,10);
             for(int j=0;j<3;++j){
                 int i=j;bool on=state.Size==i;
-                Word(c,19+93*i,251,92,31,sizes[i],()=>{state.Size=i;Resize(true);Commit();},on?White:Muted,on?Accent:Clear,12.5,9,on);
+                Word(c,86+71*i,192,69,27,sizes[i],()=>{state.Size=i;Resize(true);Commit();},on?White:Muted,on?Accent:Clear,12,8,on);
             }
-            Toggle(c,292,L("始终置顶","Always on top"),state.Always,Pin);
-            Toggle(c,334,L("登录 Windows 时启动","Start with Windows"),Auto,()=>{
+            Toggle(c,226,L("始终置顶","Always on top"),state.Always,Pin);
+            Toggle(c,262,L("迷你时钟下方显示当前任务","Task below mini clock"),!state.HideCurrent,()=>{
+                state.HideCurrent=!state.HideCurrent;Commit();
+            });
+            Toggle(c,298,L("登录 Windows 时启动","Start with Windows"),Auto,()=>{
                 try{Auto=!Auto;Build();}catch(Exception ex){MessageBox.Show(L("无法更改启动设置。\n","Could not change startup settings.\n")+ex.Message,Title);}
             });
-            RectAt(c,18,382,c.Width-36,1,Edge);
-            Word(c,16,392,139,33,L("隐藏到托盘","Hide to tray"),()=>{Panel("");Hide();},Accent,Pale);
-            Word(c,162,392,138,33,L("退出程序","Quit"),()=>Close(),Muted,Edge);
+            Word(c,16,341,139,34,L("快记快捷键","Quick add shortcut"),OpenHotkeySettings,Accent,Pale,12.5);
+            Word(c,162,341,138,34,L("备份与导入","Back up & import"),OpenTransfer,Accent,Pale,12.5);
+            RectAt(c,18,383,c.Width-36,1,Edge);
+            Word(c,16,391,139,33,L("隐藏到托盘","Hide to tray"),()=>{Panel("");Hide();},Ink,Edge);
+            Word(c,162,391,138,33,L("退出程序","Quit"),()=>Close(),Muted,Edge);
         }
         void AlertPanel(){
             var due=state.Ringing(Now);
@@ -94,7 +99,7 @@ namespace Shiguang
             public List<PlanStep> Steps;
             public TextBlock StepCaption;
             public bool Timed,Confirming;
-            public TextBox Body,Hour,Minute;
+            public TextBox Body,Hour,Minute,Estimate;
             public Canvas Layer,ConfirmLayer,Picker,Card,Options,Footer,Frequency,Modes;
             public int Repeat;
             public long Initial;
@@ -159,6 +164,11 @@ namespace Shiguang
             UpdateStepTitle();
             ed.Body=Input(c,17,46,282,55,item==null?"":item.Text,L("写下要做的事…","What needs doing?"),90);
             Label(c,L("所在象限","Quadrant"),18,105,116,24,12,Muted,true);
+            Label(c,L("预计用时","Estimate"),143,103,68,26,11.5,Muted,true,TextAlignment.Right);
+            ed.Estimate=Input(c,216,103,51,26,item!=null&&item.Estimate>0?item.Estimate.ToString():"",L("可选","Optional"),4,true);
+            ed.Estimate.FontSize=12;
+            ed.Estimate.TextChanged+=(s,e)=>DraftHint();
+            Label(c,L("分","min"),273,103,29,26,11.5,Muted);
             var area=Area(c,16,131,284,68);
             Action render=null;render=()=>{
                 area.Children.Clear();
@@ -282,6 +292,11 @@ namespace Shiguang
             var e=editor;if(e==null||e.Confirming||e.Picker!=null||stepDraft!=null)return;
             string title=e.Body.Text.Trim();
             if(title.Length==0){InvalidDraft(L("请先写下内容","Add a task name first."));e.Body.Focus();return;}
+            int estimate=0;
+            if(!string.IsNullOrWhiteSpace(e.Estimate.Text)&&
+               (!int.TryParse(e.Estimate.Text,out estimate)||estimate<1||estimate>1440)){
+                InvalidDraft(L("预计用时请填 1～1440 分钟，或留空","Enter 1–1440 minutes or leave blank."));e.Estimate.Focus();return;
+            }
             var item=e.Item??new Entry();
             if(e.Timed){
                 DateTime d;
@@ -296,7 +311,7 @@ namespace Shiguang
                 }
                 selected=item.Due.Date;agendaOffset=0;
             }else item.Untime();
-            item.Text=title;
+            item.Text=title;item.Estimate=estimate;
             item.Steps=e.Steps.Count==0?null:e.Steps;
             if(e.Item==null)state.Items.Add(item);
             bool move=e.Item==null||e.Zone!=item.Zone;

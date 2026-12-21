@@ -28,17 +28,20 @@ namespace Shiguang
         int ringing=-1;
         string panel="";
         Entry firstAlarm;
+        int fujiPhase;
+        static int FujiTime(DateTime now){return now.Hour<5||now.Hour>=19?3:now.Hour<8?0:now.Hour<17?1:2;}
         BitmapSource Frame(){
-            int which=state.Theme==1 && night?3:state.Theme;
+            int which=state.Theme==3?4+fujiPhase:state.Theme==1&&night?3:state.Theme;
             if(cached!=which) {Array.Clear(frames,0,frames.Length);cached=which;}
-            return frames[frame]??(frames[frame]=art.Image(state.Theme,frame,night));
+            return frames[frame]??(frames[frame]=art.Image(state.Theme,frame,night,fujiPhase));
         }
         void RefreshTime(){
             DateTime now=Now;
             RefreshFocus(now);
             bool evening=Time.Night(now);
-            bool redraw=evening!=night && state.Theme==1;
-            night=evening;
+            int nextPhase=FujiTime(now);
+            bool redraw=(evening!=night&&state.Theme==1)||(state.Theme==3&&nextPhase!=fujiPhase);
+            night=evening;fujiPhase=nextPhase;
             if(now.Date!=lastDate){
                 if(selected.Date==lastDate)selected=now.Date;
                 lastDate=now.Date;redraw=true;
@@ -53,7 +56,8 @@ namespace Shiguang
                     ringing=count;
                     if(incoming){
                         if(!IsVisible && !InTest)Show();
-                        if(editor==null)panel="";
+                        // Leave pending conflict choices, the undo button and a typed duration intact.
+                        if(editor==null&&panel!="transfer"&&panel!="duration")panel="";
                         if(tray!=null && !IsActive)tray.ShowBalloonTip(7000,Title+L(" · 时间到了"," · Reminder"),state.Ringing(now).First().Text, System.Windows.Forms.ToolTipIcon.Info);
                     }
                     redraw=true;
@@ -74,6 +78,7 @@ namespace Shiguang
         void SetTime(DateTime t){
             if(focusNav!=null){
                 focusNav.Text=FocusBadge(t);
+                focusNav.FontSize=focusNav.Text.Length>5?12:En?13:14;
                 focusDot.Visibility=state.Timer.Finished?Visibility.Visible:Visibility.Collapsed;
             }
             clock.Text=t.ToString("HH:mm");
@@ -83,12 +88,18 @@ namespace Shiguang
         }
         void Build(){
             ResetDrag();ClearCards();StopFold();
+            if(panel!="pick"){StopRoll();pickBody=null;}
+            if(panel!="transfer")transfer=null;
+            if(panel!="actions"&&panel!="duration")actionItem=null;
+            if(state.CurrentId!=null&&state.Current==null)state.CurrentId=null;
             bool mini=Compact;
+            double height=mini?MiniHeight:H;
+            miniCountdown=null;
             // Release detached pages, including large lists, while the clock is folded.
             focusNav=null;focusDot=null;focusArea=null;miniTrack=null;miniProgress=null;
             focusPlant=null;focusProgress=null;focusText=null;focusStatus=null;listSearch=null;
             if(mini&&plantStage>=0){Array.Clear(plantFrames,0,plantFrames.Length);plantStage=-1;}
-            if(root.Height!=(mini?Head:H)+Pad*2){
+            if(root.Height!=height+Pad*2){
                 SetCanvasHeight(mini);
                 if(InTest)Height=root.Height*scale;
                 else Resize(true);
@@ -107,7 +118,7 @@ namespace Shiguang
             var rim=RectAt(root,Pad-6,Pad-6,W+12,root.Height-Pad*2+12,White,22);
             rim.Background=new LinearGradientBrush(B(alert?0xff7675:White,204).Color,B(alert?0xca4848:0xd9efff,141).Color,65);
             rim.BorderThickness=new Thickness(1);rim.BorderBrush=B(White,200);rim.Effect=Shadow(9,2,0.28);
-            At(root,surface,Pad,Pad,W,mini?Head:H);surface.Background=B(Paper);
+            At(root,surface,Pad,Pad,W,height);surface.Background=B(Paper);
             Header();
             if(!mini){
                 if(state.Tab==0)CalendarPage();else if(state.Tab==1)MatrixPage();else FocusPage();
@@ -119,6 +130,12 @@ namespace Shiguang
             if(panel=="alerts")AlertPanel();
             if(panel=="basket")Basket();
             if(panel=="weekly")Weekly();
+            if(panel=="transfer")TransferPanel();
+            if(panel=="hotkey")HotkeySettings();
+            if(panel=="actions")TaskActions();
+            if(panel=="duration")DurationSheet();
+            if(panel=="pick")PickSheet();
+            if(panel=="distribution")Distribution();
 
             SetTime(now);
             if(previous!=null){
@@ -134,7 +151,7 @@ namespace Shiguang
             var header=Area(surface,0,0,W,Head);
             header.Background=B(Pale);
             scene=Pixel(header,Frame(),0,0,W,Head);
-            if(alert)RectAt(header,0,0,W,Head,0xff7a76,0,night&&state.Theme==1?200:139);
+            if(alert)RectAt(header,0,0,W,Head,0xff7a76,0,(night&&state.Theme==1)||(state.Theme==3&&fujiPhase==3)?200:139);
             var drag=RectAt(header,0,0,W,Head,Clear);
             SceneGestures(drag);
             clock=Label(header,"",16,3,113,50,36,HeadInk,true);
@@ -155,7 +172,7 @@ namespace Shiguang
             }
         }
         void BottomBar(){
-            RectAt(surface,0,Foot,W,H-Foot,alert?0xfda9a6:state.Theme==1?0xf0f6ed:0xeff6fb);
+            RectAt(surface,0,Foot,W,H-Foot,alert?0xfda9a6:state.Theme==3?0xffedf3:state.Theme==1?0xf0f6ed:0xeff6fb);
             RectAt(surface,0,Foot,W,1,Edge);
             for(int i=0;i<3;i++){
                 int tab=i;bool active=state.Tab==i;

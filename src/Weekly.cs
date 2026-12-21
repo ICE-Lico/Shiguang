@@ -67,6 +67,7 @@ namespace Shiguang
             if(reviewMonday>=current)reviewMonday=null;
             var report=new WeekReport(state,reviewMonday??current);
             bool latest=report.Start==current;
+            Word(c,latest?176:142,11,latest?86:42,29,L(latest?"专注分布":"分布",latest?"By task":"Split"),()=>Panel("distribution"),Accent,Pale,12);
             if(!latest)Word(c,184,11,79,29,L("回到本周","This week"),OpenWeekly,Accent,Pale,12);
             if(report.Start.Year>1900||report.Start.DayOfYear>1)
                 IconButton(c,16,45,36,30,"left",Accent,L("上一周","Previous week"),()=>{
@@ -155,7 +156,7 @@ namespace Shiguang
             // underlying desktop or calendar. The data model contains totals only.
             const int width=352,height=512;
             var canvas=new Canvas{Width=width,Height=height,Background=B(Pale)};
-            Pixel(canvas,art.Image(state.Theme,0,night),0,0,width,124);
+            Pixel(canvas,art.Image(state.Theme,0,night,fujiPhase),0,0,width,124);
             RectAt(canvas,13,12,107,30,Paper,15,243);
             Pixel(canvas,art.Badge(0),21,18,18,18);
             Label(canvas,L("拾光计划","Shiguang"),45,12,73,30,13,Ink,true);

@@ -11,13 +11,17 @@ namespace Shiguang
     {
         bool Compact {get{return state.Mini&&panel.Length==0&&editor==null;}}
         bool folding;
+        const double StripH=32;
+        bool HasStrip {get{return !state.HideCurrent&&state.Current!=null;}}
+        double MiniHeight {get{return Head+(HasStrip?StripH:0);}}
+        TextBlock miniCountdown;
         Canvas miniTrack;
         Border miniProgress;
         string PinTip {get{return state.Always?L("取消置顶","Unpin"):L("始终置顶","Always on top");}}
         string FoldTip {get{return state.Mini?L("展开计划","Show planner"):L("折叠为迷你时钟","Show mini clock");}}
 
         void SetCanvasHeight(bool mini){
-            double height=mini?Head:H;
+            double height=mini?MiniHeight:H;
             root.Height=height+Pad*2;
             surface.Clip=new RectangleGeometry(new Rect(0,0,W,height),16,16);
         }
@@ -35,7 +39,7 @@ namespace Shiguang
             state.Mini=!state.Mini;
             if(!animate){Commit();return;}
             if(state.Mini)Save();else Commit();
-            var small=new Rect(0,0,W+Pad*2,Head+2*Pad);
+            var small=new Rect(0,0,W+Pad*2,MiniHeight+2*Pad);
             var full=new Rect(0,0,W+Pad*2,H+2*Pad);
             var clip=new RectangleGeometry(state.Mini?full:small,20,20);
             var anim=new RectAnimation(clip.Rect,state.Mini?small:full,TimeSpan.FromMilliseconds(185)){
@@ -74,10 +78,12 @@ namespace Shiguang
 
         void ClockTools(Canvas header){
             if(Compact){
-                miniTrack=Area(header,18,Head-6,W-36,4);
+                // The clock scene keeps its full 124 px. Progress lives in the rim below it.
+                if(HasStrip)DrawCurrentStrip(state.Current);
+                miniTrack=Area(root,Pad+18,Pad+MiniHeight+1,W-36,3);
                 miniTrack.IsHitTestVisible=false;
-                RectAt(miniTrack,0,0,miniTrack.Width,4,White,2,205);
-                miniProgress=RectAt(miniTrack,0,0,0,4,Accent,2);
+                RectAt(miniTrack,0,0,miniTrack.Width,3,White,2,205);
+                miniProgress=RectAt(miniTrack,0,0,0,3,Accent,2);
             }
             if(state.Locked){
                 // The actual clickable target is an independent native window.
@@ -105,11 +111,24 @@ namespace Shiguang
             bar.IsKeyboardFocusWithinChanged+=(s,e)=>update();
         }
 
+        void DrawCurrentStrip(Entry task){
+            var strip=Area(surface,0,Head,W,StripH);
+            RectAt(strip,0,0,W,1,Edge);
+            var btn=Hit(strip,7,2,W-45,28,task.Text+L(" · 计划操作"," · Task options"),()=>OpenActions(task));
+            var c=(Canvas)btn.Content;
+            Glyph(c,"pin",6,6,16,Accent);
+            Label(c,OneLine(task.Text),27,0,ShowCountdown?193:273,28,12.5,Ink,true);
+            miniCountdown=Label(c,"",222,0,80,28,12,Accent,true,TextAlignment.Right);
+            miniCountdown.FontFamily=NumberFont;
+            IconButton(strip,W-34,2,27,28,"close",Muted,L("取消当前任务","Unpin task"),()=>PinTask(null),Clear,10,14);
+        }
+        bool ShowCountdown {get{return state.Timer.InProgress&&(state.Timer.Rest||state.Timer.TaskId==state.CurrentId);}}
         void UpdateMiniProgress(DateTime now){
             if(miniTrack==null)return;
             var timer=state.Timer;
             miniTrack.Visibility=timer.InProgress?Visibility.Visible:Visibility.Collapsed;
             if(!timer.InProgress)return;
+            if(miniCountdown!=null&&ShowCountdown)miniCountdown.Text=(timer.Paused?"Ⅱ  ":timer.Rest?L("休息 ","Break "):"")+FocusDigits(timer.RemainingSeconds(now));
             miniProgress.Width=miniTrack.Width*timer.Fraction(now);
             miniProgress.Background=B(timer.Paused?Muted:timer.Rest?0x288473:0xd75542);
         }

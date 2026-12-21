@@ -7,8 +7,8 @@ namespace Shiguang
     {
         static readonly string[] weekZh={"日","一","二","三","四","五","六"};
         static readonly string[] weekEn={"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
-        static readonly string[] themesZh={"海风假日","林间小屋","初雪圣诞"};
-        static readonly string[] themesEn={"Seaside","Woodland","First Snow"};
+        static readonly string[] themesZh={"海风假日","林间小屋","初雪圣诞","樱落富士"};
+        static readonly string[] themesEn={"Seaside","Woodland","First Snow","Fuji Bloom"};
         static readonly string[] sizesZh={"小巧","标准","舒展"};
         static readonly string[] sizesEn={"Small","Medium","Large"};
         static readonly string[] rulesEn={"Once","Daily","Weekdays","Weekly","Monthly"};

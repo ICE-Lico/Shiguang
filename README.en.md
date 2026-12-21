@@ -6,105 +6,129 @@
 <p align="center"><a href="./README.md">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <strong>Double-click the scenery to put your tasks away. At six, the cabin lights come on.</strong>
+  <strong>Double-click the scene. Your list folds away, leaving Mount Fuji, the time and one task.</strong>
 </p>
 
-<p align="center">Windows desktop planner · Mini clock · Priority matrix · Focus timer · Weekly review</p>
+<p align="center">Windows desktop planner · Priority matrix · Focus timer · Weekly review · Works offline without an account</p>
 
 <p align="center">
-  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang-Setup-1.5.0.msi"><strong>Install v1.5.0 (140 KiB)</strong></a>
+  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang-Setup-1.6.0.msi"><strong>v1.6.0 installer (172 KiB)</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang.exe"><strong>Portable EXE (207.5 KiB)</strong></a>
+  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang.exe"><strong>Portable EXE (282.5 KiB)</strong></a>
   &nbsp; · &nbsp;
-  <a href="#weekly-review">Weekly review</a>
+  <a href="https://github.com/ICE-Lico/Shiguang/releases/tag/v1.6.0">Release notes</a>
+  &nbsp; · &nbsp;
+  <a href="#save-your-week-as-a-picture">Weekly review</a>
   &nbsp; · &nbsp;
   <a href="#previous-versions">Previous versions</a>
 </p>
 
 <p align="center">
-  <img src="./docs/images/mini-en.gif" width="376" alt="As the clock crosses 18:00, the moon rises and the cabin windows light up">
+  <img src="./docs/images/fuji-en.gif" width="376" alt="Fuji Bloom mini clock from dawn to moonlight, with falling cherry petals and a task below the lake">
+  <br>
+  <sub>Fuji Bloom follows your local clock. Dawn at 05:00, daylight at 08:00, sunset at 17:00 and moonlight at 19:00.</sub>
 </p>
 
-**[New in v1.5.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.5.0)** · Fold the planner into a clock, save your week as a PNG, and switch between English and Simplified Chinese. Shiguang works offline without an account.
+## Catch a thought with Ctrl+Alt+Q
 
-Double-click the scene or use the arrow beside the pin. The default window shrinks from 376 × 550 to 376 × 148. Move your pointer away and the controls fade out. Double-click again to return to the tab you left open.
+While Shiguang is running, **Quick add** works even when the planner is locked or hidden in the tray. Put a time at the start or end of a task in English or Chinese.
 
 <p align="center">
-  <img src="./docs/images/calendar-en.png" width="376" alt="A beach calendar with three tasks scheduled for Friday">
+  <img src="./docs/images/quick-en.png" width="432" alt="Quick add recognizes a weekly reminder in Gym every Friday at 5pm">
+</p>
+
+| Try typing | Saved task | Reminder |
+| --- | --- | --- |
+| `Meeting tomorrow at 9am` | Meeting | Tomorrow at 09:00 |
+| `Check the oven in 15 minutes` | Check the oven | In 15 minutes |
+| `Gym every Friday at 5pm` | Gym | Fridays at 17:00 |
+| `明早9点开会` | 开会 | Tomorrow at 09:00 |
+| `Charge the camera` | Charge the camera | None |
+
+Review the title and reminder, then press `Enter` to save. You can change the time, repeat schedule or quadrant. Click `×` next to the time to keep the full text without a reminder. Press `Esc` to cancel. To change or disable the shortcut, open **··· → Quick add shortcut**.
+
+## Fifteen minutes before your next meeting?
+
+Open **Tasks**, click the die beside **List** and pick **5, 15, 30 or 60 minutes**, or choose **Any**. Pick 15 minutes and a task estimated at half an hour drops out of the draw. Tasks without an estimate still have a chance.
+
+Important, urgent tasks are more likely to come up, as are tasks close to their deadline or waiting a long time. Roll again, pin the suggestion as your current task or start a focus session.
+
+<p align="center">
+  <img src="./docs/images/calendar-en.png" width="376" alt="Seaside calendar with three reminders scheduled for Friday">
   <img src="./docs/images/matrix-en.png" width="376" alt="A priority matrix with tasks placed at different heights and distances from the center">
 </p>
 
-## Keep the view, click through the clock
+Say your talk needs a draft and train tickets go on sale in 15 minutes. Both tasks belong in the top right. Drag the draft high up near the vertical axis and the tickets farther right. **Up means more important. Right means more urgent.**
 
-Drag the scenery to move the window. Pin it above your work, then click the padlock. You can select text, click buttons and scroll in the app underneath. The **lock stays visible** so you can always unlock the clock.
+- Click `+` inside a quadrant. Untimed cards stay white. Scheduled cards turn from mint to yellow to soft red as the reminder approaches. **Calendar** shows scheduled tasks and progress for the selected day.
+- Click a circle to finish, a title to edit or `2/4` to check off subtasks. Paste a checklist one step per line. `Ctrl+F` finds subtasks and completed items too.
+- **Right-click a card** to focus on it, pin it as your current task, edit, duplicate or delete it. A copy keeps the title, estimate, quadrant and subtasks. It starts with empty checkboxes and no schedule.
 
-Open `···` to choose a size or switch between **Seaside**, **Woodland** and **First Snow**. The sea moves, snow falls, and the cabin follows local time. The lights come on at 18:00 and daylight returns at 06:00.
+## Keep the view and click through the clock
 
-## Weekly review
+Drag the scene to a corner. Double-click to fold the planner into a clock and again to return to your previous tab. At medium size, the clock alone is 376 × 148. Pin a task to add a 32-pixel strip below the view. For just the lake and the clock, switch off **Task below mini clock** in **···**.
 
-<p align="center">
-  <img src="./docs/images/weekly-en.png" width="376" alt="Weekly review with a pixel tree, daily focus chart and totals by quadrant">
-  <img src="./docs/images/weekly-export-en.png" width="376" alt="A sample exported review with a Thursday peak of 90 minutes and 375 minutes for the week">
-</p>
+Click the pin to keep the window on top, then click the padlock. Try selecting a line of text behind it. **Only the lock stays clickable** so you can always get back in.
 
-Open **Calendar → Week** to see when you focused most, how many tasks you finished in each quadrant and what changed since last week. Browse older weeks with the arrows. A fresh seedling grows into a tree at 90 minutes, blooms at 180 and bears fruit at 300.
+Settings offers three sizes and four pixel scenes. Watch petals drift across the water in **Fuji Bloom**, waves roll in at **Seaside**, cabin lights come on in **Woodland** or snow fall in **First Snow**.
 
-- Weeks run Monday through Sunday. Checking off a task records its completion time. Reopening it removes that completion. Each finished occurrence of a recurring task counts separately.
-- Existing focus history is included. Versions up to 1.4 did not record task completion times, so older completions stay out of the totals.
-- **Save as PNG** creates a 704 × 1024 image with the dates, totals and pixel scenery. Your task names and desktop stay private.
+### A soft red reminder
 
-## Give each task a place
+Your daily call home is due at 20:00 and you're still in a meeting. Unlock the clock and snooze for five minutes. It will remind you at 20:05 tonight and 20:00 tomorrow. Open the reminder strip for 5, 15, 30 or 60 minutes.
 
-Select **Tasks** and click `+` in a quadrant. Drag up for importance and right for urgency. Two guides help you line tasks up. Drop a card onto another one and its neighbor moves aside.
+Choose a one-time, daily, weekday, weekly or monthly reminder. A monthly task on the 31st moves to the end of February and back to the 31st in March. If your computer sleeps through several occurrences, only the latest appears when it wakes.
 
-| Friday afternoon | How to plan it |
-| --- | --- |
-| Charge the camera | Pick **No time** for a white card. |
-| Book train tickets at 18:15 | Pick **Remind me**. The card turns from mint to yellow to soft red as the deadline approaches. |
-| Go for a ride every Saturday | Choose Saturday and **Weekly**. Check it off to schedule the next ride. |
-
-Hover for the full title and time. Click the title to edit, the circle to finish, or a fraction like `2/4` to open subtasks. Paste one step per line. Recurring tasks start each occurrence with fresh checkboxes.
-
-**Calendar** shows scheduled tasks for the selected date. Use **Tasks → List** or `Ctrl+F` to search tasks and subtasks, including completed ones.
-
-## Grow a tomato while you work
+## A tomato for every focus session
 
 <p align="center">
-  <img src="./docs/images/focus-en.png" width="376" alt="A 25-minute focus session with a seedling in a flowerpot">
-  <img src="./docs/images/basket-en.png" width="376" alt="Tomato basket showing the time and duration of a completed focus session">
+  <img src="./docs/images/focus-en.png" width="376" alt="A tomato seedling during a 25-minute focus session">
+  <img src="./docs/images/basket-en.png" width="376" alt="Tomato basket showing three sessions on the same task totaling 85 minutes">
 </p>
 
-Pick 15, 25 or 45 minutes. The plant grows as you work. Switch tabs to see the countdown in the bottom bar, or fold the planner to follow the thin progress bar below the scenery. After a full session, take a five-minute break.
+Right-click your draft and choose **Focus on this task**. Pick 15, 25 or 45 minutes, or enter any length from **1 to 180 minutes**. Fold the planner and a thin progress bar below the clock keeps time as the plant grows.
 
-Open **Focus → Basket** to see completion times, daily totals and monthly history. Pauses, breaks and abandoned sessions contribute no minutes. A session that crosses midnight belongs to the day it finished. After sleep, the app uses the original end time. Totals carried over from v1.3 are labeled separately.
+Spend 25 minutes writing, 45 revising and 15 polishing. Open **Focus → Basket** to see when you earned each of those 85 minutes and which task you worked on. Browse by month. Only completed focus sessions count. Pauses, breaks and abandoned sessions add no minutes.
 
-## Reminders in either view
+## Save your week as a picture
 
-The window turns a soft red when a reminder is due. The mini clock stays folded. Unlock it to finish a task or snooze for five minutes. Open the reminder strip for 5, 15, 30 or 60 minutes. Snoozing a recurring reminder leaves its regular schedule intact.
+<p align="center">
+  <img src="./docs/images/weekly-en.png" width="376" alt="Weekly review with daily focus minutes and completions by quadrant">
+  <img src="./docs/images/weekly-export-en.png" width="376" alt="An exported review with 375 focus minutes and a tree bearing fruit">
+</p>
 
-Choose a one-time, daily, weekday, weekly or monthly reminder. A monthly task on the 31st falls on the last day of shorter months. If your computer sleeps through several occurrences, only the latest one appears when it wakes.
+Open **Calendar → Week → By task** to see where your focus time went. Unlinked sessions get their own total. Browse previous weeks to find your most focused days and see what you finished in each quadrant.
+
+A new seedling appears each Monday. It grows into a tree at 90 minutes, blooms at 180 and bears fruit at 300. **Save as PNG** exports a 704 × 1024 picture with the dates, totals and pixel scenery. **Task names and your desktop stay out of the picture.**
+
+## Take your tasks to another PC
+
+Open **··· → Back up & import**. Backups include tasks, subtasks, completed items and focus history. **The JSON contains your tasks in plain text. Keep it private. Shiguang never uploads or sends the file automatically.**
+
+- To **keep a local copy**, click **Export only**, then **Show file**.
+- To **transfer via WeChat**, click **Copy file & open WeChat File Transfer**. Shiguang copies the backup file to the clipboard and opens WeChat File Transfer Assistant in your browser. Paste the file, check the recipient and send it yourself.
+- On the other PC, click **Import backup**. Preview additions, updates, deletions and conflicts. If only one side changed a task, the newer version wins. If both sides made independent changes, choose **Keep local** or **Use file** for each conflict. When the task still exists on both sides, you can also **Keep both**.
+
+Shiguang makes a backup before merging. Existing tomatoes count only once. Your local settings and running timer stay in place. You can undo the merge on the results screen. Reimporting an older backup won’t automatically restore deleted tasks.
 
 ## Getting started
 
-Choose the [Windows installer](https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang-Setup-1.5.0.msi) for desktop and Start menu shortcuts, or run the [portable EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang.exe) directly. Both use .NET Framework 4.7.1 and have been tested on Windows 10. Before upgrading, quit Shiguang from the system tray.
+Choose the [Windows installer](https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang-Setup-1.6.0.msi) for desktop and Start menu shortcuts, or run the [portable EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang.exe) directly. Both use .NET Framework 4.7.1 and share the same local data for your Windows account. Before upgrading, quit Shiguang from the system tray.
 
-**Language** · The installer shows English and Chinese together. New profiles start in Simplified Chinese on Chinese Windows and English elsewhere. Upgrading from v1.4? Open **··· → 语言 → English**. Your tasks stay in the language you wrote them in.
+The installer shows English and Chinese together. New profiles start in Simplified Chinese on Chinese Windows and English elsewhere. Switch anytime under **··· → Language**. Your tasks stay in the language you wrote them in.
 
-**Keep Shiguang running for reminders.** You can hide it in the tray and enable **Start with Windows** in Settings.
+**Keep Shiguang running for reminders.** You can hide it in the tray or enable **Start with Windows** in Settings.
 
 <details>
-<summary><strong>Where is my data? How do I move it?</strong></summary>
+<summary><strong>Where are my local files?</strong></summary>
 
-Shiguang works offline without an account. The installer and portable app share the current Windows user's data in `%LOCALAPPDATA%\ShiguangPlanner`. Uninstalling leaves that folder intact.
-
-Quit the app on both computers. Back up any existing data on the destination, then copy `plans.json` and its previous backup `plans.bak` to the same folder on the new computer.
+Enter `%LOCALAPPDATA%\ShiguangPlanner` in File Explorer. `plans.json` holds your tasks, focus history and settings. `plans.bak` is the previous save. Keep the randomly generated `writer.id` on this PC and use Export to move your tasks. The `Backups` folder holds manual JSON exports and copies made before merging. Uninstalling leaves local data intact.
 
 </details>
 
 <details>
 <summary><strong>Build the app or explore the pixel art</strong></summary>
 
-Shiguang uses C# and WPF. The [pixel renderer](./art/PixelArt.cs) draws the [beach](./art/Sea.cs), [forest](./art/Forest.cs), [snow](./art/Winter.cs), [tomato plant](./art/FocusPlant.cs), [basket](./art/Harvest.cs) and [weekly tree](./art/Weekly.cs) in code.
+Shiguang uses C# and WPF. The [pixel renderer](./art/PixelArt.cs) draws [Mount Fuji](./art/Fuji.cs), the [beach](./art/Sea.cs), [forest](./art/Forest.cs), [snow](./art/Winter.cs), [tomato plant](./art/FocusPlant.cs), [basket](./art/Harvest.cs) and [weekly tree](./art/Weekly.cs) in code.
 
 On Windows, install the .NET Framework 4.7.1 Targeting Pack and a Roslyn compiler supporting C# 7.3. The script checks Visual Studio 2022 Community first and then looks for `csc.exe` on `PATH`. From the project root, run the following in PowerShell to build, test and package the app.
 
@@ -120,13 +144,14 @@ For the EXE alone, run `.\build.ps1`. Binaries go to [dist](./dist/). Test image
 
 | Version | Installer | Portable |
 | --- | --- | --- |
+| [v1.5.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.5.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang-Setup-1.5.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang.exe) |
 | [v1.4.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.4.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang-Setup-1.4.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang.exe) |
 | [v1.3.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.3.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.3.0/Shiguang-Setup-1.3.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.3.0/Shiguang.exe) |
 | [v1.2.0](https://github.com/ICE-Lico/Shiguang/tree/b4f0786fc7d652fb6f0c840aeaf42c663ebb0935) | [MSI](https://github.com/ICE-Lico/Shiguang/raw/v1.3.0/dist/Shiguang-Setup-1.2.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/raw/b4f0786fc7d652fb6f0c840aeaf42c663ebb0935/dist/Shiguang.exe) |
 | v1.1.0 | [MSI](https://github.com/ICE-Lico/Shiguang/raw/v1.3.0/dist/Shiguang-Setup-1.1.0.msi) | — |
 | v1.0.0 | [MSI](https://github.com/ICE-Lico/Shiguang/raw/v1.3.0/dist/Shiguang-Setup-1.0.0.msi) | — |
 
-Back up `%LOCALAPPDATA%\ShiguangPlanner` before going back. Older versions may drop newer fields such as completion times, language preferences or focus history when saving.
+Before going back, quit Shiguang and back up the entire `%LOCALAPPDATA%\ShiguangPlanner` folder. Older versions may drop time estimates, task links and merge history when saving.
 
 ---
 
