@@ -31,7 +31,7 @@ namespace Shiguang
             int count=state.Items.Count,fruits=state.Timer.Harvests.Sum(h=>h.Count);
             Label(c,count+L(" 条计划",count==1?" task":" tasks")+"  ·  "+fruits+L(" 颗番茄",fruits==1?" tomato":" tomatoes"),
                 81,62,212,28,14,Ink,true);
-            Label(c,L("包含已完成计划和子任务","Includes completed tasks & subtasks"),81,90,214,25,11.5,Muted);
+            Label(c,L("含已完成计划、子任务和 "+state.Days.Count+" 个重要日子","Incl. subtasks & "+state.Days.Count+" important dates"),81,90,214,25,11.5,Muted);
             if(sharedFile==null){
                 Label(c,L("通过微信发送","Send via WeChat"),18,141,280,29,14,Ink,true);
                 Label(c,L("JSON 明文含计划原文，请只发给可信的人。","Plain text. Share only with people you trust."),18,172,284,22,11.8,Muted);
@@ -109,7 +109,7 @@ namespace Shiguang
                 return;
             }
             Label(c,L("导入预览","Preview"),18,51,153,25,14,Ink,true);
-            Label(c,L("新增番茄 ","New tomatoes  ")+t.Fruits,156,51,142,25,12,Accent,true,TextAlignment.Right);
+            Label(c,L("新增番茄 ","New tomatoes  ")+t.Fruits+(t.PartialMinutes>0?" +"+t.PartialMinutes+L("分","m"):""),125,51,173,25,12,Accent,true,TextAlignment.Right);
             int[] numbers={t.Added,t.Updated,t.Removed,t.Conflicts.Count};
             var labels=En?new[]{"New","Updated","Deleted","Conflicts"}:new[]{"新增","更新","删除","冲突"};
             for(int k=0;k<4;k++){
@@ -120,7 +120,7 @@ namespace Shiguang
             }
             if(t.Conflicts.Count>0)ClashPanel(c,t);
             else{
-                bool metadataOnly=t.Changed&&t.Added+t.Updated+t.Removed+t.Fruits==0;
+                bool metadataOnly=t.Changed&&t.Added+t.Updated+t.Removed+t.Fruits+t.PartialMinutes==0;
                 string status=metadataOnly?L("仅同步版本记录","Version history only"):t.Changed?L("可以合并","Ready to merge"):L("已是最新","Already up to date");
                 Label(c,status,18,186,280,30,16,Ink,true,TextAlignment.Center);
                 Label(c,L("本机已有或更新的计划 ","Already current  ")+t.Same,18,222,280,22,12.5,Muted,false,TextAlignment.Center);
@@ -152,17 +152,22 @@ namespace Shiguang
                 var row=Area(c,16,y,284,46);row.Background=B(Paper);
                 row.ToolTip=title+"\n"+detail;
                 if(task!=null){
-                    if(task.Repeat>0)row.ToolTip+="  "+Rule(task.Repeat);
+                    if(task.Repeat>0)row.ToolTip+="  "+Rule(task);
                     if(task.Estimate>0)row.ToolTip+="\n"+L("预计 ","Estimate  ")+task.Estimate+L(" 分钟"," min");
                     if(!task.Done)row.ToolTip+="\nX "+task.X.ToString("0.#")+"   Y "+task.Y.ToString("0.#");
                 }
                 if(task!=null&&task.HasSteps)row.ToolTip+="\n"+string.Join("\n",task.Steps.Select(i=>(i.Done?"✓ ":"○ ")+i.Text));
                 Entry other=k==0?clash.Incoming:clash.Local;
                 if(task!=null&&other!=null&&task.Text==other.Text&&task.Zone==other.Zone&&task.Done==other.Done&&task.When==other.When){
-                    if(task.Repeat!=other.Repeat)detail=Rule(task.Repeat);
+                    if(task.Repeat!=other.Repeat||!Nullable.Equals(task.Cycle,other.Cycle))detail=Rule(task);
                     else if(task.Estimate!=other.Estimate)detail=task.Estimate>0?L("预计 ","Estimate  ")+task.Estimate+L(" 分钟"," min"):L("未估时","No estimate");
                     else if(task.X!=other.X||task.Y!=other.Y)detail=zones[task.Zone]+"  X "+task.X.ToString("0.#")+"  Y "+task.Y.ToString("0.#");
                     else if(task.HasSteps||other.HasSteps)detail=L("子任务 ","Subtasks  ")+task.StepSummary+L("  ·  悬停查看","  ·  Hover for details");
+                }
+                if(task!=null&&task.Special){
+                    detail=task.DayDate.ToString("yyyy-MM-dd")+" · "+DayCount(task,Now);
+                    row.ToolTip=title+"\n"+detail+(task.Annual?L(" · 每年"," · Yearly"):"")+(task.Lunar?" · "+LunarDate.Label(task.DayDate,En):"")+
+                        (task.Timed?"\n"+L("提醒 ","Reminder ")+task.Due.ToString("yyyy-MM-dd HH:mm"):"");
                 }
                 Label(row,name,0,0,75,23,12,Accent,true);
                 Label(row,OneLine(title),75,0,209,23,13,Ink,true);

@@ -30,34 +30,40 @@ namespace Shiguang
         Entry firstAlarm;
         int fujiPhase;
         static int FujiTime(DateTime now){return now.Hour<5||now.Hour>=19?3:now.Hour<8?0:now.Hour<17?1:2;}
+        BitmapSource ThemeFrame(int theme,int f){
+            var now=Now;
+            return art.Image(theme,f,night,theme==4&&now.Hour==17?4:fujiPhase,now.Date);
+        }
         BitmapSource Frame(){
-            int which=state.Theme==3?4+fujiPhase:state.Theme==1&&night?3:state.Theme;
+            int which=state.Theme==4?8+(Now.DayOfYear*5)+(Now.Hour==17?4:fujiPhase):state.Theme==3?4+fujiPhase:state.Theme==1&&night?3:state.Theme;
             if(cached!=which) {Array.Clear(frames,0,frames.Length);cached=which;}
-            return frames[frame]??(frames[frame]=art.Image(state.Theme,frame,night,fujiPhase));
+            return frames[frame]??(frames[frame]=ThemeFrame(state.Theme,frame));
         }
         void RefreshTime(){
             DateTime now=Now;
             RefreshFocus(now);
             bool evening=Time.Night(now);
             int nextPhase=FujiTime(now);
-            bool redraw=(evening!=night&&state.Theme==1)||(state.Theme==3&&nextPhase!=fujiPhase);
+            bool redraw=(evening!=night&&state.Theme==1)||(state.Theme>=3&&nextPhase!=fujiPhase);
             night=evening;fujiPhase=nextPhase;
             if(now.Date!=lastDate){
                 if(selected.Date==lastDate)selected=now.Date;
+                if(panel=="replaceTop")panel="";
                 lastDate=now.Date;redraw=true;
             }
             if(now.Ticks/TimeSpan.TicksPerSecond!=previousSecond || redraw || ringing<0){
                 previousSecond=now.Ticks/TimeSpan.TicksPerSecond;
+                if(Compact&&!folding&&(surface.Height!=MiniHeight||showDateNow!=(Alternate&&now.Second/10%2==1)))redraw=true;
                 bool advanced=state.Advance(now);
                 if(advanced)Save();
-                int count=state.Items.Count(i=>i.Ring(now));
+                int count=state.Records.Count(i=>i.Ring(now));
                 if(count!=ringing||advanced){
                     bool incoming=advanced||count>Math.Max(0,ringing);
                     ringing=count;
                     if(incoming){
                         if(!IsVisible && !InTest)Show();
                         // Leave pending conflict choices, the undo button and a typed duration intact.
-                        if(editor==null&&panel!="transfer"&&panel!="duration")panel="";
+                        if(editor==null&&panel!="transfer"&&panel!="duration"&&panel!="dayEdit")panel="";
                         if(tray!=null && !IsActive)tray.ShowBalloonTip(7000,Title+L(" · 时间到了"," · Reminder"),state.Ringing(now).First().Text, System.Windows.Forms.ToolTipIcon.Info);
                     }
                     redraw=true;
@@ -72,6 +78,7 @@ namespace Shiguang
             }
             if((IsVisible||InTest)&&scene!=null){
                 frame=(frame+1)%48;scene.Source=Frame();
+                AnimateGarden();
             }
         }
         long previousSecond=-1;
@@ -90,7 +97,9 @@ namespace Shiguang
             ResetDrag();ClearCards();StopFold();
             if(panel!="pick"){StopRoll();pickBody=null;}
             if(panel!="transfer")transfer=null;
-            if(panel!="actions"&&panel!="duration")actionItem=null;
+            if(panel!="actions"&&panel!="duration"&&panel!="replaceTop")actionItem=null;
+            if(panel!="garden")gardenImage=null;
+            if(panel!="timerConflict")pendingTask=null;
             if(state.CurrentId!=null&&state.Current==null)state.CurrentId=null;
             bool mini=Compact;
             double height=mini?MiniHeight:H;
@@ -136,6 +145,14 @@ namespace Shiguang
             if(panel=="duration")DurationSheet();
             if(panel=="pick")PickSheet();
             if(panel=="distribution")Distribution();
+            if(panel=="timerConflict")TimerConflict();
+            if(panel=="replaceTop")ReplaceTop();
+            if(panel=="days")DaysPanel();
+            if(panel=="dayEdit")DayEditPanel();
+            if(panel=="miniOptions")MiniOptions();
+            if(panel=="garden")GardenPanel();
+            if(panel=="gardenDay")GardenDay();
+            if(panel=="gardenTheme")GardenTheme();
 
             SetTime(now);
             if(previous!=null){
@@ -151,7 +168,7 @@ namespace Shiguang
             var header=Area(surface,0,0,W,Head);
             header.Background=B(Pale);
             scene=Pixel(header,Frame(),0,0,W,Head);
-            if(alert)RectAt(header,0,0,W,Head,0xff7a76,0,(night&&state.Theme==1)||(state.Theme==3&&fujiPhase==3)?200:139);
+            if(alert)RectAt(header,0,0,W,Head,0xff7a76,0,(night&&state.Theme==1)||(state.Theme>=3&&fujiPhase>=2)?200:139);
             var drag=RectAt(header,0,0,W,Head,Clear);
             SceneGestures(drag);
             clock=Label(header,"",16,3,113,50,36,HeadInk,true);
@@ -164,15 +181,15 @@ namespace Shiguang
                 var notice=Hit(header,10,75,W-20,41,L("查看到时提醒","View reminders"),()=>Panel("alerts"),0xb53c43,12,247);
                 var n=(Canvas)notice.Content;
                 Glyph(n,"bell",10,11,18,White);
-                int count=state.Items.Count(i=>i.Ring(Now));
+                int count=state.Records.Count(i=>i.Ring(Now));
                 string when=count>1?count+L(" 条提醒"," reminders"):(firstAlarm.Due.Date==Now.Date?"":firstAlarm.Due.ToString("M/d "))+firstAlarm.Due.ToString("HH:mm");
                 Label(n,when+"  "+firstAlarm.Text,35,0,157,41,13,White,true);
                 Word(header,207,82,69,27,L("稍后 5 分","+5 min"),()=>Snooze(firstAlarm),White,0xca5355,12,8);
-                Word(header,281,82,52,27,L("完成","Done"),()=>Finish(firstAlarm),0xa53538,White,12,8);
+                Word(header,281,82,52,27,firstAlarm.Special?L("知道了","Got it"):L("完成","Done"),()=>Finish(firstAlarm),0xa53538,White,12,8);
             }
         }
         void BottomBar(){
-            RectAt(surface,0,Foot,W,H-Foot,alert?0xfda9a6:state.Theme==3?0xffedf3:state.Theme==1?0xf0f6ed:0xeff6fb);
+            RectAt(surface,0,Foot,W,H-Foot,alert?0xfda9a6:state.Theme==4?0xf1f0fe:state.Theme==3?0xffedf3:state.Theme==1?0xf0f6ed:0xeff6fb);
             RectAt(surface,0,Foot,W,1,Edge);
             for(int i=0;i<3;i++){
                 int tab=i;bool active=state.Tab==i;
@@ -202,6 +219,8 @@ namespace Shiguang
             }
             if(e.Key==Key.Escape){
                 if(editor!=null)CloseEditor();
+                else if(panel=="dayEdit")CloseDayEdit();
+                else if(panel=="gardenDay"||panel=="gardenTheme")Panel("garden");
                 else if(panel!="")Panel("");
                 else if(dragging!=null)Build();
                 e.Handled=true;
@@ -217,6 +236,7 @@ namespace Shiguang
             entry.Postpone(Now,minutes);selected=entry.Due.Date;Commit();
         }
         void Finish(Entry entry){
+            if(entry.Special){entry.ScheduleDay(Now);Commit();return;}
             if(!entry.Done&&entry.HasSteps&&entry.StepsDone<entry.Steps.Count){
                 if(panel=="alerts")panel="";
                 Edit(entry,entry.Zone);OpenSteps(true);return;

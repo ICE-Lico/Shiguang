@@ -46,11 +46,12 @@ namespace Shiguang
                     if (k>=0) P(x+dx,y+dy,colors[k]);
                 }
         }
-        public BitmapSource Image(int theme,int f,bool night,int phase=-1)
+        public BitmapSource Image(int theme,int f,bool night,int phase=-1,DateTime? date=null)
         {
             if (theme==1) Forest(f, night);
             else if (theme==2) Winter(f);
             else if (theme==3) Fuji(f,phase>=0&&phase<=3?phase:night?3:1);
+            else if (theme==4) Observatory(f,phase>=0&&phase<=4?phase:night?3:1,date??DateTime.Today);
             else Sea(f);
             var b=BitmapSource.Create(Width,Height,96,96,PixelFormats.Bgra32,null,pixels,Width*4);
             b.Freeze();

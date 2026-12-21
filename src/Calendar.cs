@@ -23,13 +23,16 @@ namespace Shiguang
         static int Column(DateTime d){return ((int)d.DayOfWeek+6)%7;}
         void CalendarPage(){
             var body=Area(surface,0,Head,W,Foot-Head);
-            var cal=Area(body,0,0,W,246); cal.Background=Brushes.Transparent;
+            var top=state.TodayTop(Now);
+            bool priority=selected==Now.Date&&top.Count>0;
+            var cal=Area(body,0,0,W,priority?203:246); cal.Background=Brushes.Transparent;
             cal.MouseWheel+=(s,e)=>{StepMonth(e.Delta>0?-1:1);e.Handled=true;};
             var title=Hit(cal,10,6,135,32,L("选择年月","Choose month and year"),()=>{browseYear=selected.Year;Panel("months");});
             var titleC=(Canvas)title.Content;
             var monthTitle=Label(titleC,DateLabel(selected,"yyyy年M月","MMM yyyy"),7,0,107,32,17.5,Ink,true);
             monthTitle.Measure(new Size(107,32));
             Glyph(titleC,"down",13+monthTitle.DesiredSize.Width,10,13,Muted,2.2);
+            IconButton(cal,118,9,28,26,"flag",Accent,L("重要日子","Important dates"),OpenDays,Pale,9,15);
             var report=Hit(cal,151,9,64,26,L("查看周报","Weekly report"),OpenWeekly,Pale,9);
             var badge=(Canvas)report.Content;
             RectAt(badge,8,13,3,6,Accent,1);
@@ -39,7 +42,8 @@ namespace Shiguang
             Word(cal,221,9,48,26,L("今天","Today"),()=>SelectDate(Now),Accent,Pale,12,9);
             IconButton(cal,277,6,30,32,"left",Ink,L("上个月","Previous month"),()=>StepMonth(-1));
             IconButton(cal,308,6,30,32,"right",Ink,L("下个月","Next month"),()=>StepMonth(1));
-            MonthDays(Area(cal,15,42,322,200),selected,selected,SelectDate);
+            MonthDays(Area(cal,15,42,322,priority?158:200),selected,selected,SelectDate);
+            if(priority){TopAgenda(body,top);return;}
             RectAt(body,17,247,W-34,1,Edge);
             var dayItems=state.On(selected).ToList();
             string dayText=selected==Now.Date?L("今日计划","Today's tasks"):DateLabel(selected,"M月d日'的计划'","'Tasks for' MMM d");
@@ -59,7 +63,7 @@ namespace Shiguang
                     int tone=item.Done?Muted:late?0xae3533:Accent;
                     var row=Area(list,1,y,325,32);
                     row.Background=Brushes.Transparent;
-                    row.ToolTip=item.Text+(item.Repeat>0?" · "+Rule(item.Repeat):"");
+                    row.ToolTip=item.Text+(item.Repeat>0?" · "+Rule(item):"");
                     if(item.Done)Glyph(row,"done",6,8,16,Muted);
                     else if(late)Glyph(row,"bell",6,8,16,tone);
                     else RectAt(row,10,12,8,8,Accent,4);
@@ -90,7 +94,7 @@ namespace Shiguang
                 if(count>0)hint+=L("，"+count+" 条提醒",", "+count+(count==1?" reminder":" reminders"));
                 System.Windows.Automation.AutomationProperties.SetName(b,hint);
                 var cell=(Canvas)b.Content;
-                double dim=rows==6?28:31, cy=(pitch-dim)/2;
+                double dim=Math.Min(pitch-1,rows==6?28:31), cy=(pitch-dim)/2;
                 if(on || today){
                     var box=RectAt(cell,(col-dim)/2,cy,dim,dim,on?Warm:Pale,dim*.4);
                     if(today&&!on){box.BorderBrush=B(Accent);box.BorderThickness=new Thickness(1);}

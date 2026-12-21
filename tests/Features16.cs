@@ -64,7 +64,7 @@ namespace Shiguang
             card.RaiseEvent(press);Pump();
             Assert(panel=="actions"&&actionItem==work,"right click opens the targeted card menu");
             Shot("taskOptions");
-            Tap(112,343);
+            Tap(112,316);
             Assert(editor!=null&&editor.Item==null&&editor.Zone==work.Zone&&editor.Body.Text==work.Text&&!editor.Timed&&
                 editor.Steps.Count==2&&editor.Steps.All(s=>!s.Done)&&work.StepsDone==1,"duplicate resets progress, preserves steps and opens a new draft");
             editor.Estimate.Text="1441";SaveEdit();
@@ -72,11 +72,11 @@ namespace Shiguang
             editor.Estimate.Text="120";Shot("estimate");SaveEdit();
             var copy=state.Items.Last();
             Assert(copy.Estimate==120&&copy.Id!=work.Id,"new estimate and independent duplicate ID");
-            OpenActions(copy);Tap(120,394);
+            OpenActions(copy);Tap(120,415);
             Assert(editor.Confirming&&state.Items.Count==4,"context deletion requires confirmation");
             Tap(218,300);
             Assert(!state.Items.Contains(copy),"context deletion removes only the copy");
-            OpenActions(work);Tap(108,252);ToggleMini();
+            OpenActions(work);Tap(108,224);ToggleMini();
             Assert(state.Current==work&&Compact&&Height==180&&scene.Height==124&&
                 Canvas.GetTop((Canvas)surface.Children[1])==Head,"task strip adds height below the unchanged scene");
             foreach(var hour in new[]{4,5,8,17,19}){
@@ -89,7 +89,7 @@ namespace Shiguang
             Assert(Height==148&&state.Current==work&&miniCountdown==null,"strip switch preserves pin and original mini height");
             state.HideCurrent=false;Build();Tap(332,140);
             Assert(state.Current==null&&Height==148,"unpin from strip shrinks mini clock");
-            ToggleMini();OpenActions(work);Tap(114,202);Shot("duration");
+            ToggleMini();OpenActions(work);Tap(114,178);Shot("duration");
             Assert(panel=="duration","start linked timer via task menu");
             var box=ChildrenOf(surface).OfType<TextBox>().Single();
             box.Text="181";Tap(180,372);
@@ -103,7 +103,7 @@ namespace Shiguang
             Lock(true);Pump();Shot("stripLock");
             Assert(key.IsVisible&&Height==180&&Compact,"locked strip preserves unlock key");
             Lock(false);PinTask(read);
-            Assert(timer.TaskId==work.Id&&miniCountdown.Text=="","changing pin does not relabel active focus");
+            Assert(timer.TaskId==work.Id&&miniCountdown.Text=="03:00","changing pin does not relabel active focus");
             string original=work.Text;work.Text="排版相册";
             timer.Pause(Now);
             var disk=new LocalStore(System.IO.Path.Combine(Environment.CurrentDirectory,"build","v16"));

@@ -19,14 +19,18 @@ namespace Shiguang
         static readonly FontFamily EnglishFont=new FontFamily("Segoe UI, Microsoft YaHei UI");
         FontFamily BodyFont {get{return En?EnglishFont:ChineseFont;}}
         static readonly FontFamily NumberFont=new FontFamily("Segoe UI");
-        int Ink {get{return alert?0x60272c:state.Theme==3?0x493f54:state.Theme==1?0x233e3a:0x203852;}}
-        int Muted {get{return alert?0x95575a:state.Theme==3?0x79667a:state.Theme==1?0x607b73:0x647c93;}}
-        int Accent {get{return alert?0xb83e43:new[]{0x1579c0,0x26775a,0x187857,0xb03f6a}[state.Theme];}}
-        int Pale {get{return alert?0xffc4c1:new[]{0xe3f3ff,0xe2f3e9,0xe1f4ea,0xffe5ee}[state.Theme];}}
-        int Paper {get{return alert?0xffe1dd:new[]{0xfffefa,0xfdfff9,0xfafcff,0xfffbfc}[state.Theme];}}
-        int Edge {get{return alert?0xf4b5b1:state.Theme==3?0xf1e5ec:state.Theme==1?0xdfece3:0xe2eaf1;}}
-        int Warm {get{return alert?0xef6661:new[]{0xffc846,0xffc865,0xea5148,0xe98da8}[state.Theme];}}
-        int HeadInk {get{return alert?0x6f262a:state.Theme==3?(fujiPhase==3?White:0x433750):night&&state.Theme==1?White:state.Theme==1?0x124745:0x123f64;}}
+        int Ink {get{return alert?0x60272c:state.Theme==4?0x2f3056:state.Theme==3?0x493f54:state.Theme==1?0x233e3a:0x203852;}}
+        int Muted {get{return alert?0x95575a:state.Theme==4?0x68678a:state.Theme==3?0x79667a:state.Theme==1?0x607b73:0x647c93;}}
+        static readonly int[] themeAccent={0x1579c0,0x26775a,0x187857,0xb03f6a,0x5652ac};
+        int Accent {get{return alert?0xb83e43:themeAccent[state.Theme];}}
+        static readonly int[] themePale={0xe3f3ff,0xe2f3e9,0xe1f4ea,0xffe5ee,0xeaeaff};
+        int Pale {get{return alert?0xffc4c1:themePale[state.Theme];}}
+        static readonly int[] themePaper={0xfffefa,0xfdfff9,0xfafcff,0xfffbfc,0xfcfbff};
+        int Paper {get{return alert?0xffe1dd:themePaper[state.Theme];}}
+        int Edge {get{return alert?0xf4b5b1:state.Theme==4?0xe7e7f5:state.Theme==3?0xf1e5ec:state.Theme==1?0xdfece3:0xe2eaf1;}}
+        static readonly int[] themeWarm={0xffc846,0xffc865,0xea5148,0xe98da8,0xffcd73};
+        int Warm {get{return alert?0xef6661:themeWarm[state.Theme];}}
+        int HeadInk {get{return alert?0x6f262a:state.Theme==4?(fujiPhase>=2?White:0x23315f):state.Theme==3?(fujiPhase==3?White:0x433750):night&&state.Theme==1?White:state.Theme==1?0x124745:0x123f64;}}
         static readonly Dictionary<long,SolidColorBrush> brushes=new Dictionary<long,SolidColorBrush>();
         static SolidColorBrush B(int rgb,int a=255){
             if(rgb==Clear)return Brushes.Transparent;
@@ -72,6 +76,8 @@ namespace Shiguang
             {"bell","M3,14 Q5,11 5,8 A5,5 0 1 1 15,8 Q15,11 17,14 Z M8,17 Q10,19.2 12,17 M10,2 V3"},
             {"done","M16,9 A7,7 0 1 1 10,3 M7,9 L10,12 17,4"},
             {"minus","M4,10 H16"},
+            {"flag","M4,18 V3 Q8,1 11,3 Q14,5 18,3 V12 Q14,14 11,12 Q8,10 4,12"},
+            {"star","M10,1 L13,7 19,8 14.5,12.5 15.5,19 10,16 4.5,19 5.5,12.5 1,8 7,7 Z"},
             {"copy","M7,7 H18 V18 H7 Z M4,13 H2 V2 H13 V4"},
             {"edit","M4,12 L13.5,2.5 17.5,6.5 8,16 3,17 Z M11,5 L15,9"}
         };

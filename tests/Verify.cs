@@ -280,7 +280,7 @@ namespace Shiguang
             testClock=new DateTime(2027,2,28,10,43,0);RefreshTime();
             Assert(alert&&editor.Picker!=null&&editor.Body.Text=="别丢掉我","new alert keeps picker and draft");
             DismissPicker();CloseEditor();Finish(firstAlarm);
-            Panel("");TestSchedules();TestExtras();TestMatrix();TestHarvest();TestClock15();TestWeekly();TestQuickAdd();TestTransfer();TestFeatures16();
+            Panel("");TestSchedules();TestExtras();TestMatrix();TestHarvest();TestClock15();TestWeekly();TestQuickAdd();TestTransfer();TestFeatures16();TestRepeat17();TestDaySheets();TestFeatures17();
             state.Items.Clear();testClock=new DateTime(2026,12,19,8,2,3);selected=Now.Date;
             RefreshTime();Build();
             Width=(W+Pad*2)*factors[0];Height=(H+Pad*2)*factors[0];Shot("small");

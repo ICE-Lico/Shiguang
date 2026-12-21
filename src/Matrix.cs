@@ -138,7 +138,7 @@ namespace Shiguang
                 bg.Background=brush;
             }
             string tip=i.Text+(i.Timed?"\n"+DateLabel(i.Due,"yyyy年M月d日  HH:mm","MMM d, yyyy  HH:mm"):"")+
-                (i.Repeat!=0?"  ·  "+Rule(i.Repeat):"")+(i.HasSteps?L("\n子任务  ","\nSubtasks  ")+i.StepSummary:"");
+                (i.Repeat!=0?"  ·  "+Rule(i):"")+(i.HasSteps?L("\n子任务  ","\nSubtasks  ")+i.StepSummary:"");
             if(!floats){
                 if(i.Id==state.CurrentId){
                     bg.BorderBrush=B(Accent);bg.BorderThickness=new Thickness(1);

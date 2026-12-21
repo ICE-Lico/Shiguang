@@ -14,7 +14,7 @@ namespace Shiguang
             testClock=new DateTime(2026,12,20,16,12,31);selected=lastDate=Now.Date;
             RefreshTime();Build();
             Tap(276,146);Assert(panel=="basket","open empty harvest basket");Shot("harvestempty");
-            Tap(150,432);Assert(panel==""&&state.Tab==2,"empty basket returns to focus page");
+            Tap(150,462);Assert(panel==""&&state.Tab==2,"empty basket returns to focus page");
 
             var db=new LocalStore(Path.Combine(Environment.CurrentDirectory,"build","basket-tests"));
             Directory.CreateDirectory(db.Folder);

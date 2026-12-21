@@ -21,7 +21,8 @@ namespace Shiguang
         }
         void TaskActions(){
             var item=actionItem;
-            var c=Sheet(OneLine(item.Text),293);
+            bool skip=CanSkip(item);
+            var c=Sheet(OneLine(item.Text),skip?385:339);
             var pinned=item==state.Current;
             Action<int,string,string,Action,int> row=(y,icon,label,click,color)=>{
                 var b=Hit(c,13,y,290,41,label,click,y==52?Pale:Clear,11);
@@ -44,8 +45,11 @@ namespace Shiguang
                 foreach(var step in editor.Steps)step.Done=false;
                 UpdateStepTitle();
             },Ink);
-            RectAt(c,23,236,270,1,Edge);
-            row(241,"trash",L("删除计划","Delete task"),()=>{Panel("");Edit(item,item.Zone);DeleteConfirm();},0xb8463b);
+            bool onTop=state.OnTop(item,Now);
+            row(236,"star",onTop?L("移出今日重点","Remove from today"):L("加入今日重点","Add to today’s top 3"),()=>ToggleTop(item),Accent);
+            if(skip)row(282,"repeat",L("跳过本次","Skip this time"),()=>{panel="";SkipOnce(item);},Muted);
+            RectAt(c,23,skip?328:282,270,1,Edge);
+            row(skip?333:287,"trash",L("删除计划","Delete task"),()=>{Panel("");Edit(item,item.Zone);DeleteConfirm();},0xb8463b);
         }
 
         void OpenDuration(Entry item,int suggested=0){
@@ -56,6 +60,7 @@ namespace Shiguang
         }
         void DurationSheet(){
             var c=Sheet(L("专注时长","Focus duration"),267);
+            Word(c,162,11,99,28,L("正计时","Stopwatch"),()=>StartWatch(actionItem),Accent,Pale,12,9);
             Label(c,actionItem==null?L("自由专注","Unlinked session"):OneLine(actionItem.Text),18,46,281,25,13,Muted,true);
             var input=Input(c,97,124,84,45,durationDraft.ToString(),L("专注分钟数","Focus minutes"),3,true);
             Label(c,L("分钟","min"),192,124,72,45,14,Ink,true);
@@ -71,9 +76,7 @@ namespace Shiguang
                     note.Foreground=B(0xb8463b);input.Focus();input.SelectAll();return;
                 }
                 if(state.Timer.InProgress)return;
-                if(actionItem!=null&&!actionItem.Done&&state.Items.Contains(actionItem))state.CurrentId=actionItem.Id;
-                panel="";state.Tab=2;
-                BeginTimer(minutes,true);
+                BeginTimer(minutes,true,actionItem);
             };
             input.TextChanged+=(s,e)=>{int.TryParse(input.Text,out durationDraft);note.Foreground=B(Muted);};
             input.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Enter){e.Handled=true;start();}};

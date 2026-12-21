@@ -156,7 +156,7 @@ namespace Shiguang
             // underlying desktop or calendar. The data model contains totals only.
             const int width=352,height=512;
             var canvas=new Canvas{Width=width,Height=height,Background=B(Pale)};
-            Pixel(canvas,art.Image(state.Theme,0,night,fujiPhase),0,0,width,124);
+            Pixel(canvas,ThemeFrame(state.Theme,0),0,0,width,124);
             RectAt(canvas,13,12,107,30,Paper,15,243);
             Pixel(canvas,art.Badge(0),21,18,18,18);
             Label(canvas,L("拾光计划","Shiguang"),45,12,73,30,13,Ink,true);

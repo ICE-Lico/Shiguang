@@ -50,7 +50,7 @@ namespace Shiguang
         public static int SystemLanguage {get{return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?1:2;}}
         [DataMember] public bool Always=false,Locked=false,Positioned=false;
         [DataMember] public double Left,Top;
-        public List<Entry> Ringing(DateTime now) { return Items.Where(i=>i.Ring(now)).OrderBy(i=>i.When).ToList(); }
+        public List<Entry> Ringing(DateTime now) { return Records.Where(i=>i.Ring(now)).OrderBy(i=>i.When).ToList(); }
         public IEnumerable<Entry> On(DateTime date){
             return Items.Select(i=>i.ForDay(date.Date)).Where(i=>i!=null).OrderBy(i=>i.When);
         }
@@ -69,15 +69,17 @@ namespace Shiguang
                 item.Done=!item.Done;item.CompletedAt=item.Done?now.Ticks:0;return;
             }
             // Keep a distinct, read-only occurrence. The live card stays in its quadrant.
-            var next=item.Next(now>item.Due?now:item.Due);
+            int count;
+            var next=item.Next(now>item.Due||item.Cycle?.After==true?now:item.Due,out count);
             if(!next.HasValue){item.Done=true;item.CompletedAt=now.Ticks;return;}
-            RecordOccurrence(item,now);
-            item.SetSteps(false);
-            item.Started=now.Ticks;item.Nominal=next.Value.Ticks;item.Due=next.Value;
+            string occurrence=RecordOccurrence(item,now);
+            MarkTopDone(item,occurrence,now);
+            item.MoveTo(next.Value,count,now);
         }
         public IEnumerable<Entry> Zone(int z){return Items.Where(i=>!i.Done && i.Zone==z);}
         public void Validate(){
-            Theme=Math.Max(0,Math.Min(3,Theme)); Size=Math.Max(0,Math.Min(2,Size)); Tab=Tab>=0&&Tab<=2?Tab:0;
+            Theme=Math.Max(0,Math.Min(4,Theme)); Size=Math.Max(0,Math.Min(2,Size)); Tab=Tab>=0&&Tab<=2?Tab:0;
+            ValidateDays();
             if(Language!=1&&Language!=2)Language=1; // Existing profiles used Chinese.
             if(Timer==null)Timer=new FocusSession();
             if(Items==null) throw new InvalidDataException();
@@ -87,7 +89,7 @@ namespace Shiguang
                 i.Estimate=Math.Max(0,Math.Min(i.Estimate,1440));
                 i.Zone=Math.Max(0,Math.Min(3,i.Zone));
                 if(i.When<0 || i.When>DateTime.MaxValue.Ticks) throw new InvalidDataException();
-                if(!i.Timed||i.Repeat<0||i.Repeat>4)i.Repeat=0;
+                if(!i.Timed||!i.ValidRepeat()){i.Repeat=0;i.Cycle=null;}
                 if(i.History)i.Done=true;
                 if(!i.Done||i.CompletedAt<0||i.CompletedAt>DateTime.MaxValue.Ticks)i.CompletedAt=0;
                 if(i.Nominal<=0||i.Nominal>DateTime.MaxValue.Ticks)i.Nominal=i.When;

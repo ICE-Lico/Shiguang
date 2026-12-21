@@ -16,9 +16,10 @@ namespace Shiguang
             return e;
         }
         internal bool Matches(Entry e,bool ignoreStart=false){
-            if(e==null||Text!=e.Text||When!=e.When||Zone!=e.Zone||Done!=e.Done||X!=e.X||Y!=e.Y||
+            if(e==null||!SameDayAs(e)||Text!=e.Text||When!=e.When||Zone!=e.Zone||Done!=e.Done||X!=e.X||Y!=e.Y||
                 CompletedAt!=e.CompletedAt||History!=e.History||(!ignoreStart&&Started!=e.Started)||Repeat!=e.Repeat||
-                Estimate!=e.Estimate||(Nominal==0?When:Nominal)!=(e.Nominal==0?e.When:e.Nominal)||
+                !Nullable.Equals(Cycle,e.Cycle)||Estimate!=e.Estimate||
+                (Nominal==0?When:Nominal)!=(e.Nominal==0?e.When:e.Nominal)||
                 (MonthDay==0?Due.Day:MonthDay)!=(e.MonthDay==0?e.Due.Day:e.MonthDay)||
                 (Steps?.Count??0)!=(e.Steps?.Count??0))return false;
             if(HasSteps)for(int i=0;i<Steps.Count;i++){
@@ -86,12 +87,16 @@ namespace Shiguang
                 return new Guid(hash.ComputeHash(bytes).Take(16).ToArray()).ToString("N");
         }
         // The nominal slot is shared across devices even when one snoozed.
-        void RecordOccurrence(Entry item,DateTime now){
+        string RecordOccurrence(Entry item,DateTime now){
             long slot=item.Nominal>0?item.Nominal:item.When;
-            string id=StableId("repeat:"+item.Id+":"+slot.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if(Items.Any(e=>e.Id==id))return;
-            Items.Add(new Entry{Id=id,Text=item.Text,Zone=item.Zone,Due=item.Due,Nominal=slot,Repeat=item.Repeat,
+            bool onFinish=item.Cycle?.After==true;
+            var culture=System.Globalization.CultureInfo.InvariantCulture;
+            string index=onFinish?":"+item.Cycle.Value.Sequence.ToString(culture):"";
+            string id=StableId("repeat:"+item.Id+":"+slot.ToString(culture)+index);
+            if(Items.Any(e=>e.Id==id))return id;
+            Items.Add(new Entry{Id=id,Text=item.Text,Zone=item.Zone,Due=onFinish?Time.Minute(now):item.Due,Nominal=slot,Repeat=item.Repeat,Cycle=item.Cycle,
                 Done=true,History=true,CompletedAt=now.Ticks,Steps=item.CopySteps()});
+            return id;
         }
         static string UniqueId<T>(string id,HashSet<string> seen,T record){
             if(!string.IsNullOrEmpty(id)&&seen.Add(id))return id;
@@ -111,7 +116,7 @@ namespace Shiguang
             if(versions==null)versions=new Dictionary<string,TaskVersion>();
             var seen=new HashSet<string>();
             tracked=new Dictionary<string,Entry>();
-            foreach(var task in Items){
+            foreach(var task in Records){
                 task.Id=UniqueId(task.Id,seen,task);
                 if(!versions.ContainsKey(task.Id)){
                     var initial=new TaskVersion();
@@ -128,7 +133,7 @@ namespace Shiguang
         public void TrackChanges(){
             if(tracked==null){InitTracking();return;}
             var live=new HashSet<string>();
-            foreach(var task in Items){
+            foreach(var task in Records){
                 if(string.IsNullOrEmpty(task.Id)||!live.Add(task.Id)){
                     task.Id=Guid.NewGuid().ToString("N");live.Add(task.Id);
                 }
@@ -147,7 +152,7 @@ namespace Shiguang
         public TransferData DataCopy(){
             TrackChanges();
             return new TransferData{
-                Items=Items.Select(e=>e.Snapshot()).ToList(),
+                Items=Records.Select(e=>e.Snapshot()).ToList(),
                 Versions=new Dictionary<string,TaskVersion>(versions),
                 Harvests=Timer.Harvests.ToList()
             };
@@ -156,7 +161,7 @@ namespace Shiguang
             return new TransferPlan(this,DataCopy(),other,writer);
         }
         public void LoadData(TransferData packet){
-            Items=packet.Items;versions=packet.Versions;
+            Items=packet.Items.Where(i=>!i.Special).ToList();Days=packet.Items.Where(i=>i.Special).ToList();versions=packet.Versions;
             Timer.SetHarvests(packet.Harvests);
             InitTracking();
         }
@@ -166,7 +171,7 @@ namespace Shiguang
     // hotkeys, current-task selection and machine-local preferences.
     [DataContract] sealed class TransferData
     {
-        [DataMember] public string Format="Shiguang/1";
+        [DataMember] public string Format="Shiguang/2";
         [DataMember] public List<Entry> Items;
         [DataMember] public List<Harvest> Harvests;
         [DataMember] public Dictionary<string,TaskVersion> Versions;
@@ -175,16 +180,16 @@ namespace Shiguang
         static bool DateOk(long ticks){return ticks>=0&&ticks<=DateTime.MaxValue.Ticks;}
         static void Require(bool ok){if(!ok)throw new InvalidDataException();}
         public void Check(){
-            Require(Format=="Shiguang/1"&&Items!=null&&Harvests!=null&&Versions!=null);
+            Require((Format=="Shiguang/1"||Format=="Shiguang/2")&&Items!=null&&Harvests!=null&&Versions!=null);
             var live=new HashSet<string>();
             foreach(var i in Items){
                 Require(i!=null&&IdOk(i.Id)&&live.Add(i.Id)&&!string.IsNullOrWhiteSpace(i.Text)&&i.Text.Length<=4096);
                 Require(i.Zone>=0&&i.Zone<=3&&Math.Abs(i.X)<10000000&&Math.Abs(i.Y)<10000000&&i.Estimate>=0&&i.Estimate<=1440);
                 Require(DateOk(i.When)&&DateOk(i.CompletedAt)&&DateOk(i.CreatedAt)&&DateOk(i.Nominal)&&DateOk(i.Started)&&
-                    i.Repeat>=0&&i.Repeat<=4&&i.MonthDay>=0&&i.MonthDay<=31&&
+                    i.ValidRepeat()&&i.MonthDay>=0&&i.MonthDay<=31&&
                     (!i.History||i.Done)&&(i.Repeat==0||i.Timed));
                 Require(i.Steps==null||i.Steps.All(step=>step!=null&&!string.IsNullOrWhiteSpace(step.Text)&&step.Text.Length<=4096));
-                Require(Versions.ContainsKey(i.Id));
+                Require(i.ValidDay()&&Versions.ContainsKey(i.Id));
             }
             foreach(var pair in Versions){
                 var v=pair.Value;
@@ -194,6 +199,7 @@ namespace Shiguang
             var ids=new HashSet<string>();
             foreach(var h in Harvests){
                 Require(h!=null&&IdOk(h.Id)&&ids.Add(h.Id)&&h.LocalTicks>0&&DateOk(h.LocalTicks)&&
+                    (!h.Partial||h.LegacyRounds==0&&h.Minutes<25)&&
                     h.LegacyRounds>=0&&h.LegacyRounds<=10000&&h.Minutes>=1&&h.Minutes<=(h.LegacyRounds==0?180:180000)&&
                     (h.TaskId==null||IdOk(h.TaskId))&&(h.TaskName==null||h.TaskName.Length<=4096));
             }
@@ -230,7 +236,7 @@ namespace Shiguang
         }
         public readonly TransferData Before,Source;
         public readonly List<Clash> Conflicts=new List<Clash>();
-        public int Added,Updated,Removed,Fruits,Same;
+        public int Added,Updated,Removed,Fruits,Same,PartialMinutes;
         public bool Changed;
         readonly Dictionary<string,Entry> result;
         readonly Dictionary<string,TaskVersion> versions;
@@ -280,10 +286,10 @@ namespace Shiguang
                 Harvest h;
                 if(known.TryGetValue(fruit.Id,out h)){
                     if(h.LocalTicks!=fruit.LocalTicks||h.Minutes!=fruit.Minutes||h.LegacyRounds!=fruit.LegacyRounds||
-                        h.TaskId!=fruit.TaskId||h.TaskName!=fruit.TaskName)throw new InvalidDataException();
+                        h.Partial!=fruit.Partial||h.TaskId!=fruit.TaskId||h.TaskName!=fruit.TaskName)throw new InvalidDataException();
                     continue;
                 }
-                history.Add(fruit);Changed=true;Fruits+=fruit.Count;
+                history.Add(fruit);Changed=true;Fruits+=fruit.Count;if(fruit.Partial)PartialMinutes+=fruit.Minutes;
             }
         }
         public bool Current(State s){

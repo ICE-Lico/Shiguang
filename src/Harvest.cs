@@ -35,11 +35,12 @@ namespace Shiguang
             BasketTotal(c,112,82,L(filter?"该月收获":"累计收获","Tomatoes"),count,L("颗",""));
             RectAt(c,196,67,1,48,Accent,0,48);
             BasketTotal(c,198,101,L(filter?"该月专注":"累计专注","Focus time"),items.Sum(h=>h.Minutes),L("分钟","min"));
+            Word(c,16,history.Count==0?364:406,284,37,L("时光花园","Focus Garden")+"   ›",OpenGarden,White,Accent,13,11);
             if(history.Count==0){
-                Pixel(c,art.TomatoPlant(0,2),82,176,152,104);
-                Label(c,L("等第一颗番茄成熟","Your first tomato awaits"),0,294,316,27,15,Ink,true,TextAlignment.Center);
-                Label(c,L("完成一轮专注，菜篮会记下时间和时长","Finish a focus round to see it here."),0,324,316,22,12.5,Muted,false,TextAlignment.Center);
-                Word(c,86,380,144,36,L("返回专注","Back to focus"),()=>Panel(""),White,Accent,13,11);
+                Pixel(c,art.TomatoPlant(0,2),82,148,152,104);
+                Label(c,L("等第一颗番茄成熟","Your first tomato awaits"),0,264,316,27,15,Ink,true,TextAlignment.Center);
+                Label(c,L("完成一轮专注，菜篮会记下时间和时长","Finish a focus round to see it here."),0,294,316,22,12.5,Muted,false,TextAlignment.Center);
+                Word(c,86,406,144,34,L("返回专注","Back to focus"),()=>Panel(""),Muted,Clear,13,11);
                 return;
             }
 
@@ -104,13 +105,19 @@ namespace Shiguang
             row.Background=System.Windows.Media.Brushes.Transparent;
             row.ToolTip=DateLabel(h.At,"yyyy年M月d日  HH:mm:ss","'Harvested' MMM d, yyyy  HH:mm:ss")+
                 L(" 收获  ·  专注 "," · ")+h.Minutes+L(" 分钟"," min of focus");
-            Pixel(row,tomatoBadge,10,9,19,19);
+            if(h.Partial){
+                row.ToolTip=DateLabel(h.At,"yyyy年M月d日  HH:mm:ss","MMM d, yyyy  HH:mm:ss")+L(" · 正计时余下 "," · Stopwatch remainder ")+h.Minutes+L(" 分钟"," min");
+                Glyph(row,"clock",11,10,17,Accent);
+            }else{
+                if(tomatoBadge==null)tomatoBadge=art.TomatoBadge();
+                Pixel(row,tomatoBadge,10,9,19,19);
+            }
             Label(row,h.At.ToString("HH:mm"),39,0,56,37,15,Ink,true).FontFamily=NumberFont;
             if(!string.IsNullOrWhiteSpace(h.TaskName)){
                 row.ToolTip+="\n"+h.TaskName;
                 Label(row,OneLine(h.TaskName),88,0,110,37,12,Ink);
             }else{
-                Label(row,L("收获","Done"),86,0,34,37,12,Muted);
+                Label(row,h.Partial?L("余时","Extra"):L("收获","Done"),86,0,34,37,12,Muted);
                 RectAt(row,126,16,66,5,Edge,3);
                 RectAt(row,126,16,66*Math.Min(1,h.Minutes/45.0),5,Accent,3);
             }
@@ -118,7 +125,7 @@ namespace Shiguang
         }
         void BasketScroll(Canvas c,List<Action<Canvas>> lines){
             // A full history can span years. Only keep visible rows and one spare on each side.
-            const int pitch=37,height=296;
+            const int pitch=37,height=251;
             var list=new Canvas{Width=286,Height=lines.Count*pitch,Background=System.Windows.Media.Brushes.Transparent};
             var visible=new Dictionary<int,Canvas>();
             Action<double> paint=offset=>{

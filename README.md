@@ -6,112 +6,89 @@
 <p align="center"><strong>简体中文</strong> · <a href="./README.en.md">English</a></p>
 
 <p align="center">
-  <strong>双击风景，收起整张清单。桌角只留富士山、时间和手头这一件事。</strong>
+  <strong>双击收起清单，桌角留一片星空。每天专注一会儿，月底收一座花园。</strong>
 </p>
 
-<p align="center">Windows 桌面计划 · 自由四象限 · 番茄专注 · 每周复盘 · 离线可用，无需注册</p>
+<p align="center">Windows 桌面计划 · 自由四象限 · 番茄专注 · 像素时钟 · 中英双语 · 离线可用，无需注册</p>
 
 <p align="center">
-  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang-Setup-1.6.0.msi"><strong>下载 v1.6.0 安装包（172 KiB）</strong></a>
+  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.7.0/Shiguang-Setup-1.7.0.msi"><strong>下载 v1.7.0 安装包（224 KiB）</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang.exe"><strong>免安装 EXE（282.5 KiB）</strong></a>
+  <a href="https://github.com/ICE-Lico/Shiguang/releases/download/v1.7.0/Shiguang.exe"><strong>免安装 EXE（406.5 KiB）</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/ICE-Lico/Shiguang/releases/tag/v1.6.0">更新日志</a>
+  <a href="https://github.com/ICE-Lico/Shiguang/releases/tag/v1.7.0">更新日志</a>
   &nbsp; · &nbsp;
-  <a href="#把一周存成一张图">周报预览</a>
+  <a href="#时光花园">时光花园</a>
   &nbsp; · &nbsp;
   <a href="#历史版本">历史版本</a>
 </p>
 
 <p align="center">
-  <img src="./docs/images/fuji.gif" width="376" alt="樱落富士迷你时钟从晨曦转入月夜，花瓣落在湖面，当前任务单独显示在风景下方">
+  <img src="./docs/images/stars.gif" width="376" alt="星空天文台的像素时钟，山下是灯火，山上是银河">
   <br>
-  <sub>樱落富士 · 跟着电脑时间换景。05:00 晨曦，08:00 晴日，17:00 晚霞，19:00 月夜。</sub>
+  <sub>星空天文台 · 跟着电脑时间从晨光走到夜色，月相也随日子变化。</sub>
 </p>
 
-## 想到一件事，按 Ctrl+Alt+Q
+## 时光花园
 
-拾光在运行时，哪怕小窗锁着或藏在托盘里，也能用全局快捷键叫出**快速记录**。把时间写在句首或句末，中英文都能识别。
+**用拾光计时，专心剪一小时视频，桌角就会开一朵花。**
+
+在 **专注 → 番茄菜篮 → 时光花园** 里，每个月都有一座岛，每一天都有一小块地。点一朵花，就能看到那天的专注记录和做完的事。升级到 v1.7.0 后，以前攒的番茄也会在花园里长出来。
 
 <p align="center">
-  <img src="./docs/images/quick.png" width="432" alt="快记从每周五下午5点健身中识别出每周提醒，标题保留健身">
+  <img src="./docs/images/garden.png" width="360" alt="时光花园里，不同日期的花草处在不同生长阶段">
+  <img src="./docs/images/postcard.png" width="304" alt="月度明信片上的像素小岛和整月专注统计">
 </p>
 
-| 试着输入 | 保存的计划 | 提醒 |
-| --- | --- | --- |
-| `明早9点开会` | 开会 | 明天 09:00 |
-| `半小时后取快递` | 取快递 | 30 分钟后 |
-| `Gym every Friday at 5pm` | Gym | 每周五 17:00 |
-| `给相机充电` | 给相机充电 | 不设时间 |
+当天累计专注 **1 分钟**冒芽，**25 分钟**长叶，**60 分钟**初绽，**120 分钟**盛开，**180 分钟**会长出闪光的特别花。花园默认跟随时钟主题，也可以单独换景。
 
-先看标题和提醒预览，再按 `Enter` 保存。可以改时间、重复频率和象限，也可以点时间旁的 `×` 保留整句原文。按 `Esc` 取消。快捷键冲突时，在 **··· → 快记快捷键** 里更换或关闭。
+月底点 **导出月度明信片**，留下小岛、专注分钟、番茄数和开花天数。想看这一周时间花在哪儿，去 **日历 → 周报 → 专注分布**。明信片和周报都能存成 PNG，图片里没有任务名称。
 
-## 离下场会还有 15 分钟，做点什么？
+## 收起清单，计时还在
 
-打开 **计划**，点清单旁的骰子，选 **5、15、30、60 分钟**，或者「随缘」。比如选 15 分钟，预计要花半小时的事就不会抽到，没填用时的事仍有机会。
+拖动风景把小窗放到桌角，双击切换迷你时钟。**计时一直显示在风景下方**，专注、短休息、暂停时都看得见。点图钉置顶，再点小锁，就能直接选中时钟背后的文字。右上角的小锁始终可以点。
 
-越重要、越紧急、越临近提醒，或是搁了很久的事，越容易被选中。你可以换一件，设为当前任务，或直接开始专注。
+- **倒计时**　右键任务，选「为这件事专注」。可以定 15、25、45 分钟，或自定 1～180 分钟。完成一轮收一颗番茄。中途有提醒，开始前可以缩短这一轮，留出 5 分钟。
+- **正计时**　还不知道要写多久？点「专注 → 正计时」，每满 25 分钟收一颗。比如在 57 分 40 秒时结束，菜篮里有 **2 颗番茄、57 分钟**。剩余不足一分钟的部分舍去。电脑睡眠或退出拾光会自动暂停正计时。
+
+在 **··· → 迷你时钟 · 下方显示内容** 里，可以选空闲时只看时钟、显示当前任务或重要日子，也可以两者同屏或每 10 秒轮播。即使选了「仅时钟」，计时也会在开始时自动出现。小窗有三档大小、五套像素风景。星空之外，还有海风假日、林间小屋、初雪圣诞和樱落富士。
+
+## 先选今天最想做的三件事
 
 <p align="center">
-  <img src="./docs/images/calendar.gif" width="376" alt="海风假日的日历显示当天要订车票、取快递">
-  <img src="./docs/images/quadrants.gif" width="376" alt="把写讲稿拖到更靠近纵轴上端的位置，木屋在傍晚六点亮灯">
+  <img src="./docs/images/quadrants.gif" width="376" alt="把写讲稿拖到四象限里更高、更靠近纵轴的位置">
+  <img src="./docs/images/quick.png" width="376" alt="快速记录识别出每周五下午五点的健身提醒">
 </p>
 
-两件事都在右上角，也可以分个先后。把「写讲稿」拖得高一些，靠近纵轴。车票再过 15 分钟就开抢，把「订车票」拖得更靠右。**越往上越重要，越往右越紧急。**
+1. **随手记。** 按 `Ctrl+Alt+Q`，输入 `明早9点开会`、`半小时后取快递` 或 `Gym every Friday at 5pm`，看一眼预览，按 `Enter` 保存。拾光在托盘里或锁着也能用。只写标题就不设时间。
+2. **拖到心里那个位置。** 在「计划」点 `+` 新建，往上拖更重要，往右拖更紧急。没定时的卡片保持白色，定时卡片从浅绿变黄，再变柔红。点 `2/4` 勾子任务，按 `Ctrl+F` 搜清单。
+3. **右键 → 加入今日重点。** 最多挑三件，在日历的今天页查看、排序。过了午夜重新选，没做完的计划还在原来的象限。
+4. **让骰子帮你选。** 离下次提醒还有 20 分钟？点计划页的骰子，选「刚好来得及」，留出 5 分钟，从填了预计用时、15 分钟内能做完的事里抽一件。
 
-- 在象限里点 `+` 新建。没定时间的卡片是白色，有提醒的卡片从浅绿渐变到黄，再到柔红。**日历** 显示所选日期的定时计划和进度。
-- 点圆圈完成，点标题编辑，点 `2/4` 勾选子任务。编辑时可以把清单一次粘贴进去，每行一步。按 `Ctrl+F` 能搜到子任务和已完成的计划。
-- **右键卡片** 可以为这件事专注、设为当前任务、编辑、复制或删除。复制只带上标题、预计用时、象限和子任务，所有勾选都会清空，时间需要重新设定。
+## 记得下一次，也记得第一天
 
-## 让时钟留在桌面，鼠标穿过去
+在 **日历 → 重要日子（小旗子）** 里，看看离旅行还有几天，或领养小猫已经多久。倒数到零后可以自动转成正数日。生日可按公历或农历每年倒数，设在当天或提前 1、3、7、30 天提醒。点图钉就能放到迷你时钟上。
 
-拖动顶部风景把小窗放到桌角。双击风景收起清单，再双击回到原来的页面。标准尺寸下，纯时钟只有 376 × 148。有当前任务时，风景下方多出一条 32 像素高的标签。想只看山和湖，可以在 **···** 里关闭「迷你时钟下方显示当前任务」。
+编辑计划时，点 **定时提醒 → 自定义…**。按天、周、月或年设间隔，每年重复还可以选农历。
 
-点图钉置顶，再点小锁。**锁定后，只有小锁响应点击。** 试试直接选中时钟背后的一行文字。想改计划时，右上角的小锁一直都在。
+| 想做的事 | 重复方式 |
+| --- | --- |
+| 隔周一、三去游泳 | 每 2 周，勾周一和周三，设截止日期 |
+| 浇完花过 3 天再浇 | 从完成日算起，每 3 天一次 |
+| 上完 8 节课就结束 | 按计划重复，限定 8 次 |
+| 每月最后一天查账 | 从 31 日开始，每月重复，二月落在月末，三月回到 31 日 |
 
-设置里有三档大小和四套像素风景。除了**樱落富士**，还可以看**海风假日**的浪花、**林间小屋**傍晚亮起的窗灯，或是**初雪圣诞**的飘雪。
-
-### 到点了，小窗会慢慢变红
-
-每天 20:00 给家里打电话，今晚还在开会？解锁后点「稍后 5 分」，20:05 再提醒，明晚仍是 20:00。点开提醒条，还能为每条计划单独延后 5、15、30 或 60 分钟。
-
-可以设一次性提醒，也可以每天、工作日、每周或每月重复。每月 31 日的计划会在二月落到月末，三月回到 31 日。电脑休眠期间错过多次的重复提醒，唤醒后只补最近一次。
-
-## 一颗番茄，记住你把时间花在哪儿
-
-<p align="center">
-  <img src="./docs/images/focus.gif" width="376" alt="番茄专注加速演示，盆栽从发芽、开花到结出红番茄">
-  <img src="./docs/images/harvest.png" width="376" alt="番茄菜篮按天分组，今天收获三颗，共专注 85 分钟">
-</p>
-
-右键「写讲稿」，选 **为这件事专注**。选 15、25、45 分钟，或自定 **1～180 分钟**。折成迷你时钟后，底边的细线会跟着番茄一起长。
-
-早上写 25 分钟，午前改 45 分钟，下午收尾 15 分钟。打开 **专注 → 番茄菜篮**，能看到这 85 分钟分别在哪个时间、为哪件事收获。可以按月回看。只有完整的专注才计入，暂停、提前结束的半轮和短休息都不算。
-
-## 把一周存成一张图
-
-<p align="center">
-  <img src="./docs/images/weekly.png" width="376" alt="每周复盘展示每日专注分钟、收获番茄和各象限完成的计划">
-  <img src="./docs/images/weekly-export.png" width="376" alt="导出的周报示例，本周专注 375 分钟，小树已经结果">
-</p>
-
-打开 **日历 → 周报 → 专注分布**，按任务看这一周的专注时长。没关联计划的番茄单独汇总。翻到上周，看看哪天最专注、四个象限各完成了几件事。
-
-小树每周一重新发芽，专注满 90 分钟长成树，180 分钟开花，300 分钟结果。点 **导出周报 PNG**，就能存下 704 × 1024 的风景和统计。**图片里没有任务名称，也不会截到桌面。**
+提醒时小窗会变成柔和的红色。可以延后 5、15、30 或 60 分钟，也可以跳过这一次。如果限定了总次数，跳过也算一次，但不会记为完成。
 
 ## 把计划带到另一台电脑
 
-打开 **··· → 备份与导入**。备份中包含计划、子任务、已完成记录和番茄。**JSON 含明文任务内容，请妥善保管。拾光不会自动上传或发送文件。**
+打开 **··· → 备份与导入**。JSON 包含计划、子任务、重要日子、完成记录和专注历史，**内容为明文，请妥善保管**。可以仅导出，或复制文件并打开微信文件传输助手，自己粘贴、核对和发送。拾光不会自动上传。
 
-- **只存本地**　点「仅导出」，再点「查看文件」找到备份。
-- **通过微信传输**　点「复制文件并打开微信文件传输助手」。拾光会复制备份文件并打开传输助手网页。自己粘贴文件，核对会话后再发送。
-- **导入**　在另一台电脑点「导入备份」，先看新增、更新、删除和冲突的数量。只有一边改过的任务会采用新版。两边分别改过的，逐条选「保留本机」或「采用导入」。两边都还保留的任务，也可以选「两份都留」。
-
-确认合并前会自动保存一份备份。已有的番茄不会重复计入，本机设置和正在进行的专注保持不变。合并后可以在结果页立即撤销。再次导入旧备份时，已经删除的任务不会自动恢复。
+导入前先预览变化。只有一边修改过时采用新版，两边都改过可以逐条选择。合并前自动备份，合并后可在结果页立即撤销。已有番茄不会重复计入，本机设置和进行中的专注保持不变。
 
 ## 开始使用
 
-想要桌面和开始菜单快捷方式，选 [Windows 安装包](https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang-Setup-1.6.0.msi)。想先试试，直接运行 [免安装 EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang.exe)。两者都使用 .NET Framework 4.7.1，共用当前 Windows 用户的本地数据。升级前请先从托盘退出旧版。
+想要桌面和开始菜单快捷方式，选 [Windows 安装包](https://github.com/ICE-Lico/Shiguang/releases/download/v1.7.0/Shiguang-Setup-1.7.0.msi)。想先试试，直接运行 [免安装 EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.7.0/Shiguang.exe)。两者都使用 .NET Framework 4.7.1，共用当前 Windows 用户的本地数据。升级前请先从托盘退出旧版。
 
 安装程序中英文同屏。首次使用时，中文 Windows 默认显示简体中文，其他系统语言默认显示英文。打开 **··· → 语言** 随时切换，计划原文不变。
 
@@ -120,14 +97,14 @@
 <details>
 <summary><strong>本地文件存在哪里？</strong></summary>
 
-在文件资源管理器地址栏输入 `%LOCALAPPDATA%\ShiguangPlanner`。`plans.json` 保存计划、番茄收获记录和设置，`plans.bak` 是上一次保存的副本。`writer.id` 是这台电脑随机生成的本地标识，换电脑时请用导出功能传输计划。`Backups` 文件夹里有手动导出的 JSON 和合并前的备份。卸载后本地数据仍会保留。
+在文件资源管理器地址栏输入 `%LOCALAPPDATA%\ShiguangPlanner`。`plans.json` 保存计划、重要日子、专注记录和设置，`plans.bak` 是上一次保存的副本。`writer.id` 是这台电脑随机生成的本地标识，换电脑时请用导出功能传输计划。`Backups` 文件夹里有手动导出的 JSON 和合并前的备份。卸载后本地数据仍会保留。
 
 </details>
 
 <details>
 <summary><strong>从源码构建，或看看像素动画是怎么画的</strong></summary>
 
-桌面窗口使用 C# 和 WPF。樱花落水的涟漪、海浪和飘雪都由代码逐帧绘制。可以从 [像素画笔](./art/PixelArt.cs)、[富士山](./art/Fuji.cs)、[海滩](./art/Sea.cs)、[森林](./art/Forest.cs)、[圣诞](./art/Winter.cs)、[番茄盆栽](./art/FocusPlant.cs)、[番茄菜篮](./art/Harvest.cs) 或 [周报小树](./art/Weekly.cs) 读起。
+桌面窗口使用 C# 和 WPF。樱花落水的涟漪、海浪和飘雪都由代码逐帧绘制。可以从 [像素画笔](./art/PixelArt.cs)、[星空天文台](./art/Observatory.cs)、[时光花园](./art/Garden.cs)、[富士山](./art/Fuji.cs)、[海滩](./art/Sea.cs)、[森林](./art/Forest.cs)、[圣诞](./art/Winter.cs)、[番茄盆栽](./art/FocusPlant.cs)、[番茄菜篮](./art/Harvest.cs) 或 [周报小树](./art/Weekly.cs) 读起。
 
 在 Windows 上准备 .NET Framework 4.7.1 Targeting Pack 和支持 C# 7.3 的 Roslyn 编译器。构建脚本优先使用 Visual Studio 2022 Community 自带的编译器，也能从 `PATH` 查找 `csc.exe`。
 
@@ -145,6 +122,7 @@
 
 | 版本 | 安装包 | 免安装版 |
 | --- | --- | --- |
+| [v1.6.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.6.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang-Setup-1.6.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.6.0/Shiguang.exe) |
 | [v1.5.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.5.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang-Setup-1.5.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.5.0/Shiguang.exe) |
 | [v1.4.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.4.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang-Setup-1.4.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.4.0/Shiguang.exe) |
 | [v1.3.0](https://github.com/ICE-Lico/Shiguang/releases/tag/v1.3.0) | [MSI](https://github.com/ICE-Lico/Shiguang/releases/download/v1.3.0/Shiguang-Setup-1.3.0.msi) | [EXE](https://github.com/ICE-Lico/Shiguang/releases/download/v1.3.0/Shiguang.exe) |
@@ -152,7 +130,7 @@
 | v1.1.0 | [MSI](https://github.com/ICE-Lico/Shiguang/raw/v1.3.0/dist/Shiguang-Setup-1.1.0.msi) | — |
 | v1.0.0 | [MSI](https://github.com/ICE-Lico/Shiguang/raw/v1.3.0/dist/Shiguang-Setup-1.0.0.msi) | — |
 
-回到旧版前，请先退出程序，备份整个 `%LOCALAPPDATA%\ShiguangPlanner` 文件夹。旧版保存时可能丢失新版增加的预计用时、任务关联和合并记录。
+回到旧版前，请先退出程序，备份整个 `%LOCALAPPDATA%\ShiguangPlanner` 文件夹。旧版保存时可能丢失新版增加的自定义重复、重要日子和专注记录。
 
 ---
 

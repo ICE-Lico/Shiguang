@@ -12,8 +12,13 @@ namespace Shiguang
         bool Compact {get{return state.Mini&&panel.Length==0&&editor==null;}}
         bool folding;
         const double StripH=32;
-        bool HasStrip {get{return !state.HideCurrent&&state.Current!=null;}}
-        double MiniHeight {get{return Head+(HasStrip?StripH:0);}}
+        // Mode 0 keeps the 1.6 preference, including previously hidden pins.
+        int StripMode {get{return state.MiniMode==0&&state.HideCurrent?1:state.MiniMode;}}
+        bool TaskLine {get{return state.Timer.InProgress||((StripMode==0||StripMode>=3)&&state.Current!=null);}}
+        bool DateLine {get{return StripMode>=2&&state.Featured!=null&&(StripMode!=4||!state.Timer.InProgress);}}
+        bool Alternate {get{return StripMode==4&&TaskLine&&DateLine;}}
+        bool showDateNow;
+        double MiniHeight {get{return Head+(TaskLine?StripH:0)+(DateLine&&!Alternate?StripH:0);}}
         TextBlock miniCountdown;
         Canvas miniTrack;
         Border miniProgress;
@@ -79,7 +84,9 @@ namespace Shiguang
         void ClockTools(Canvas header){
             if(Compact){
                 // The clock scene keeps its full 124 px. Progress lives in the rim below it.
-                if(HasStrip)DrawCurrentStrip(state.Current);
+                showDateNow=Alternate&&Now.Second/10%2==1;
+                if(TaskLine&&!showDateNow)DrawTaskStrip();
+                if(DateLine&&(!Alternate||showDateNow))DrawDateStrip(Head+(TaskLine&&!Alternate?StripH:0));
                 miniTrack=Area(root,Pad+18,Pad+MiniHeight+1,W-36,3);
                 miniTrack.IsHitTestVisible=false;
                 RectAt(miniTrack,0,0,miniTrack.Width,3,White,2,205);
@@ -111,24 +118,62 @@ namespace Shiguang
             bar.IsKeyboardFocusWithinChanged+=(s,e)=>update();
         }
 
-        void DrawCurrentStrip(Entry task){
+        void MiniOptions(){
+            var c=Sheet(L("迷你时钟","Mini clock"),373,false,()=>Panel("settings"));
+            Label(c,L("选择风景下方显示的内容","What appears below the scenery"),18,46,281,28,13,Muted,true);
+            string[] labels=En?new[]{"Current task","Clock only","Important date","Current task and date","Alternate every 10 seconds"}:
+                new[]{"当前任务","仅时钟","重要日子","当前任务和重要日子","每 10 秒轮播"};
+            for(int j=0;j<labels.Length;j++){
+                int i=j;bool on=StripMode==i;
+                var b=Hit(c,16,82+40*i,284,36,labels[i],()=>{
+                    state.MiniMode=i;state.HideCurrent=false;Commit();
+                },on?Pale:Clear,10);
+                var row=(Canvas)b.Content;
+                Label(row,labels[i],11,0,247,36,13,on?Accent:Ink,true);
+                if(on)Glyph(row,"check",255,10,16,Accent);
+            }
+            Label(c,L("专注、休息和暂停时始终显示计时。","Active and paused timers always show."),18,286,282,24,12,Muted);
+            Word(c,16,318,138,37,L("重要日子","Important dates"),OpenDays,Accent,Pale,12);
+            Word(c,162,318,138,37,L("完成","Done"),()=>Panel(""),White,Accent);
+        }
+        void DrawDateStrip(double y){
+            var item=state.Featured;
+            var strip=Area(surface,0,y,W,StripH);
+            RectAt(strip,0,0,W,1,Edge);
+            var btn=Hit(strip,6,2,W-12,28,item.Text,OpenDays);
+            var c=(Canvas)btn.Content;
+            Glyph(c,"flag",7,6,16,Accent);
+            Label(c,OneLine(item.Text),28,0,181,28,12.5,Ink,true);
+            Label(c,DayCount(item,Now),209,0,122,28,12.5,Accent,true,TextAlignment.Right);
+        }
+        void DrawTaskStrip(){
+            var timer=state.Timer;
+            bool active=timer.InProgress;
+            var task=state.Current;
+            bool linked=task!=null&&(!active||(!timer.Rest&&task.Id==timer.TaskId))&&(StripMode==0||StripMode>=3);
+            string title=linked?task.Text:timer.Rest?L("休息","Break"):timer.Watch?L("正计时","Stopwatch"):L("番茄专注","Focus");
             var strip=Area(surface,0,Head,W,StripH);
             RectAt(strip,0,0,W,1,Edge);
-            var btn=Hit(strip,7,2,W-45,28,task.Text+L(" · 计划操作"," · Task options"),()=>OpenActions(task));
+            var btn=Hit(strip,7,2,W-(linked?45:14),28,title+(active?L(" · 查看计时"," · Show timer"):L(" · 计划操作"," · Task options")),()=>{
+                if(active){state.Tab=2;state.Mini=false;Commit();}else OpenActions(task);
+            });
             var c=(Canvas)btn.Content;
-            Glyph(c,"pin",6,6,16,Accent);
-            Label(c,OneLine(task.Text),27,0,ShowCountdown?193:273,28,12.5,Ink,true);
-            miniCountdown=Label(c,"",222,0,80,28,12,Accent,true,TextAlignment.Right);
+            if(active){
+                if(tomatoBadge==null)tomatoBadge=art.TomatoBadge();
+                if(timer.Rest)Glyph(c,"clock",6,5,18,Accent);
+                else Pixel(c,tomatoBadge,5,4,20,20);
+            }else Glyph(c,"pin",6,6,16,Accent);
+            Label(c,OneLine(title),29,0,active?(linked?162:190):271,28,12.5,Ink,true);
+            miniCountdown=Label(c,"",linked?189:215,0,112,28,15,Accent,true,TextAlignment.Right);
             miniCountdown.FontFamily=NumberFont;
-            IconButton(strip,W-34,2,27,28,"close",Muted,L("取消当前任务","Unpin task"),()=>PinTask(null),Clear,10,14);
+            if(linked)IconButton(strip,W-34,2,27,28,"close",Muted,L("取消当前任务","Unpin task"),()=>PinTask(null),Clear,10,14);
         }
-        bool ShowCountdown {get{return state.Timer.InProgress&&(state.Timer.Rest||state.Timer.TaskId==state.CurrentId);}}
         void UpdateMiniProgress(DateTime now){
             if(miniTrack==null)return;
             var timer=state.Timer;
             miniTrack.Visibility=timer.InProgress?Visibility.Visible:Visibility.Collapsed;
             if(!timer.InProgress)return;
-            if(miniCountdown!=null&&ShowCountdown)miniCountdown.Text=(timer.Paused?"Ⅱ  ":timer.Rest?L("休息 ","Break "):"")+FocusDigits(timer.RemainingSeconds(now));
+            if(miniCountdown!=null)miniCountdown.Text=(timer.Paused?"Ⅱ  ":"")+(timer.Watch?WatchDigits(timer.WatchSeconds):FocusDigits(timer.RemainingSeconds(now)));
             miniProgress.Width=miniTrack.Width*timer.Fraction(now);
             miniProgress.Background=B(timer.Paused?Muted:timer.Rest?0x288473:0xd75542);
         }

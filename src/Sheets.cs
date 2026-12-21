@@ -42,15 +42,16 @@ namespace Shiguang
                     on?White:Muted,on?Accent:Clear,12.5,9,on);
             }
             Label(c,L("主题","Theme"),18,105,80,21,12,Muted,true);
-            for(int j=0;j<4;++j){
+            Label(c,themes[state.Theme],98,105,201,21,12,Accent,true,TextAlignment.Right);
+            for(int j=0;j<5;++j){
                 int i=j;bool on=state.Theme==i;
-                var b=Hit(c,16+72*i,127,68,54,themes[i],()=>{state.Theme=i;Commit();},on?Pale:Edge,9);
+                var b=Hit(c,16+57*i,127,55,54,themes[i],()=>{state.Theme=i;Commit();},on?Pale:Edge,9);
                 var a=(Canvas)b.Content;
-                var img=Pixel(a,art.Image(i,0,night,fujiPhase),3,3,62,27);
-                img.Clip=new RectangleGeometry(new Rect(0,0,62,27),6,6);
-                if(on){var border=RectAt(a,0,0,68,54,Clear,9,255,Accent);
+                var img=Pixel(a,ThemeFrame(i,0),3,3,49,27);
+                img.Clip=new RectangleGeometry(new Rect(0,0,49,27),6,6);
+                if(on){var border=RectAt(a,0,0,55,54,Clear,9,255,Accent);
                     border.BorderThickness=new Thickness(1.5);border.IsHitTestVisible=false;}
-                Label(a,themes[i],0,30,68,23,En?11:11.5,on?Accent:Ink,on,TextAlignment.Center);
+                Label(a,En?new[]{"Sea","Forest","Snow","Fuji","Stars"}[i]:i==4?"天文台":themes[i],0,30,55,23,En?11:11,on?Accent:Ink,on,TextAlignment.Center);
             }
             Label(c,L("窗口大小","Size"),18,189,63,33,12.5,Ink,true);
             RectAt(c,83,189,217,33,Edge,10);
@@ -59,9 +60,8 @@ namespace Shiguang
                 Word(c,86+71*i,192,69,27,sizes[i],()=>{state.Size=i;Resize(true);Commit();},on?White:Muted,on?Accent:Clear,12,8,on);
             }
             Toggle(c,226,L("始终置顶","Always on top"),state.Always,Pin);
-            Toggle(c,262,L("迷你时钟下方显示当前任务","Task below mini clock"),!state.HideCurrent,()=>{
-                state.HideCurrent=!state.HideCurrent;Commit();
-            });
+            Word(c,16,264,284,32,L("迷你时钟 · 下方显示内容","Mini clock display"),()=>Panel("miniOptions"),Accent,Pale,12.5);
+
             Toggle(c,298,L("登录 Windows 时启动","Start with Windows"),Auto,()=>{
                 try{Auto=!Auto;Build();}catch(Exception ex){MessageBox.Show(L("无法更改启动设置。\n","Could not change startup settings.\n")+ex.Message,Title);}
             });
@@ -78,11 +78,16 @@ namespace Shiguang
             var list=new Canvas{Width=280,Height=due.Count*pitch};
             for(int i=0;i<due.Count;i++){
                 var item=due[i];int y=i*pitch;
-                var row=Hit(list,0,y,207,52,item.Text+L(" · 在计划页查看"," · Open task"),()=>{state.Tab=1;panel="";Build();Edit(item,item.Zone);});
+                var row=Hit(list,0,y,207,52,item.Text+(item.Special?L(" · 查看重要日子"," · View important date"):L(" · 在计划页查看"," · Open task")),()=>{
+                    if(item.Special){OpenDayEdit(item);return;}
+                    state.Tab=1;panel="";Build();Edit(item,item.Zone);
+                });
                 Label((Canvas)row.Content,item.Text,4,0,182,26,14,Ink,true);
                 Glyph((Canvas)row.Content,"right",186,6,14,Muted);
                 Label((Canvas)row.Content,DateLabel(item.Due,"M月d日  HH:mm","MMM d  HH:mm")+(item.Repeat>0?"  ·  "+Rule(item.Repeat):""),4,26,191,20,12,Muted);
-                Word(list,212,y+8,64,32,L("完成","Done"),()=>Finish(item),White,Accent,12.5);
+                bool skip=CanSkip(item);
+                Word(list,212,y+(skip?0:8),64,skip?24:32,item.Special?L("知道了","Got it"):L("完成","Done"),()=>Finish(item),White,Accent,12.5);
+                if(skip)Word(list,212,y+27,64,24,L("跳过","Skip"),()=>SkipOnce(item),Accent,Pale,12);
                 Label(list,L("延后","Snooze"),4,y+55,En?48:39,30,En?11.5:12,Muted,true);
                 int x=En?54:41;
                 foreach(int delay in new[]{5,15,30,60}){
@@ -102,6 +107,9 @@ namespace Shiguang
             public TextBox Body,Hour,Minute,Estimate;
             public Canvas Layer,ConfirmLayer,Picker,Card,Options,Footer,Frequency,Modes;
             public int Repeat;
+            public RepeatRule? Cycle;
+            public DateTime CycleDay;
+            public Canvas CycleExtra;
             public long Initial;
             public Button DateButton;
             public DateTime Browse;
@@ -113,6 +121,7 @@ namespace Shiguang
         EditState editor;
         void CloseEditor(){
             if(stepDraft!=null){CloseSteps(false);return;}
+            if(editor!=null&&editor.CycleExtra!=null){CloseCycleExtra();return;}
             if(editor!=null && editor.Picker!=null){DismissPicker();return;}
             if(editor!=null && editor.Confirming){
                 editor.Layer.Children.Remove(editor.ConfirmLayer);editor.Confirming=false;
@@ -157,6 +166,7 @@ namespace Shiguang
             if(switchPage){state.Tab=1;panel="";Build();}
             var c=ed.Card=Sheet(item==null?L("添加计划","New task"):L("编辑计划","Edit task"),332,true);
             ed.Layer=(Canvas)c.Parent;
+            ed.Cycle=item?.Cycle;ed.CycleDay=ed.Day;
             ed.Steps=item==null?new List<PlanStep>():item.CopySteps();
             var steps=Hit(c,151,9,111,29,L("拆成小步骤","Edit subtasks"),()=>OpenSteps(false),Pale,9);
             Glyph((Canvas)steps.Content,"done",8,7,15,Accent);
@@ -199,8 +209,7 @@ namespace Shiguang
             ed.Minute.TextChanged+=(s,args)=>DraftHint();
             ed.Hour.MouseWheel+=(s,e)=>AdjustNumber(ed.Hour,24,e.Delta);
             ed.Minute.MouseWheel+=(s,e)=>AdjustNumber(ed.Minute,60,e.Delta);
-            Label(options,L("重复提醒","Repeat"),18,82,108,24,12,Muted,true);
-            ed.Frequency=Area(options,16,107,284,31);
+            ed.Frequency=Area(options,16,81,284,57);
             var footer=ed.Footer=Area(c,0,0,316,80);
             ed.Error=Label(footer,"",17,0,282,23,11.5,Muted);
             if(item!=null)IconButton(footer,17,25,39,38,"trash",0xb8463b,L("删除计划","Delete task"),DeleteConfirm,0xffe5df,10,17);
@@ -233,11 +242,14 @@ namespace Shiguang
         void ShowRepeat(int repeat){
             var e=editor;e.Repeat=repeat;
             var c=e.Frequency;c.Children.Clear();
+            Label(c,L("重复提醒","Repeat"),2,0,131,24,12,Muted,true);
+            bool custom=repeat==Entry.Custom;
+            Word(c,179,0,105,23,L("自定义…","Custom…"),OpenRepeat,custom?White:Accent,custom?Accent:Pale,12,8);
             int x=0;
             var widths=En?new[]{43,42,69,54,60}:new[]{56,47,71,47,47};
             for(int n=0;n<widths.Length;n++){
                 int k=n,width=widths[n];
-                Word(c,x,0,width,30,Rule(n),()=>ShowRepeat(k),k==repeat?White:Ink,k==repeat?Accent:Pale,En?11.5:12,8,k==repeat);
+                Word(c,x,26,width,30,Rule(n),()=>ShowRepeat(k),k==repeat?White:Ink,k==repeat?Accent:Pale,En?11.5:12,8,k==repeat);
                 x+=width+4;
             }
             DraftHint();
@@ -246,7 +258,13 @@ namespace Shiguang
             var e=editor;if(e==null||e.Error==null)return;
             e.Error.Foreground=B(Muted);e.Error.Text="";
             if(!e.Timed)return;
-            if(e.Repeat==2&&Entry.Weekday(e.Day)!=e.Day){
+            if(e.Repeat==Entry.Custom&&e.Cycle.HasValue){
+                var cycle=e.Cycle.Value;
+                if(e.Day!=e.CycleDay){cycle.Anchor(e.Day);e.CycleDay=e.Day;e.Cycle=cycle;}
+                var first=cycle.First(e.Day);
+                if(!first.HasValue)InvalidDraft(L("请检查自定义重复的日期范围","Check the custom repeat dates."));
+                else e.Error.Text=first.Value.Date!=e.Day.Date?DateLabel(first.Value,"'首次提醒 'yyyy.M.d","'First reminder on' MMM d, yyyy"):CycleText(cycle);
+            }else if(e.Repeat==2&&Entry.Weekday(e.Day)!=e.Day){
                 e.Error.Text=DateLabel(Entry.Weekday(e.Day),"'首个提醒顺延至 'M月d日' 周一'","'First reminder on' ddd, MMM d");
             }else if(e.Repeat==3)e.Error.Text=L("每周"+week[(int)e.Day.DayOfWeek]+"提醒","Every "+e.Day.DayOfWeek);
             else if(e.Repeat==4){
@@ -301,12 +319,17 @@ namespace Shiguang
             if(e.Timed){
                 DateTime d;
                 if(!ReadDraftTime(out d))return;
-                if(d.Ticks!=e.Initial||item.Repeat!=e.Repeat){
+                if(d.Ticks!=e.Initial||item.Repeat!=e.Repeat||(e.Repeat==Entry.Custom&&!Nullable.Equals(item.Cycle,e.Cycle))){
+                    if(e.Repeat==Entry.Custom){
+                        var first=e.Cycle?.First(d);
+                        if(!first.HasValue){InvalidDraft(L("请检查自定义重复的日期范围","Check the custom repeat dates."));return;}
+                        d=first.Value;
+                    }
                     if(e.Repeat==2)d=Entry.Weekday(d);
                     if(d.Year>9998||d<=Now){InvalidDraft(L("请选一个还没到的时间","Choose a date and time in the future."));return;}
                     int originalDay=item.MonthDay;
                     bool keepDay=item.Repeat==4&&e.Repeat==4&&item.Due.Date==d.Date;
-                    item.Schedule(d,e.Repeat,Now);
+                    item.Schedule(d,e.Repeat,Now,e.Cycle);
                     if(keepDay&&originalDay>0)item.MonthDay=originalDay;
                 }
                 selected=item.Due.Date;agendaOffset=0;

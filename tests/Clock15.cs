@@ -75,7 +75,7 @@ namespace Shiguang
             var alarm=new Entry{Text="给家里打电话",Zone=1};
             alarm.Schedule(Time.Minute(Now).AddMinutes(1),0,Now);state.Items.Add(alarm);
             Lock(true);testClock=Now.AddMinutes(1);RefreshTime();Shot("miniAlarmLocked");
-            Assert(Compact&&alert&&firstAlarm==alarm&&key.IsVisible&&Height==148,"locked reminder keeps small size and unlock key");
+            Assert(Compact&&alert&&firstAlarm==alarm&&key.IsVisible&&Height==180&&miniCountdown.Text=="14:00","locked reminder keeps small size and unlock key");
             Lock(false);Tap(236,96);
             Assert(!alert&&Compact&&alarm.Due==Time.Minute(Now).AddMinutes(5),"snooze without expanding the mini clock");
             testClock=Now.AddMinutes(5);RefreshTime();Tap(310,94);
@@ -87,7 +87,7 @@ namespace Shiguang
             alarm.Steps=new List<PlanStep>{new PlanStep{Text="准备"}};
             Finish(alarm);
             Assert(editor!=null&&stepDraft!=null&&!Compact&&Height==550,"open full subtask editor from mini reminder");
-            CloseSteps(false);Assert(Compact&&Height==148,"subtask dialog returns to mini");
+            CloseSteps(false);Assert(Compact&&Height==180,"subtask dialog returns to mini");
             Panel("settings");Assert(!Compact&&state.Mini,"mini temporarily expands to show settings");
             Tap(245,142);Shot("settingsSwitched");
             Assert(En&&Title=="Shiguang"&&state.Items[0].Text=="给家里打电话","language changes live without modifying task text");
@@ -99,7 +99,7 @@ namespace Shiguang
             var old=db.Load();
             Assert(!old.Mini&&old.Language==1&&old.Items.Single().CompletedAt==0,
                 "legacy profile keeps Chinese and no invented completion times");
-            Tap(303,75);Assert(Compact&&Height==148,"closing settings restores preferred mode");
+            Tap(303,75);Assert(Compact&&Height==180,"closing settings restores preferred mode");
             state.Items.Clear();state.Theme=0;state.Timer=new FocusSession();state.Tab=0;
             testClock=new DateTime(2026,8,14,9,12,32);selected=lastDate=Now.Date;RefreshTime();Build();
             CheckEnglish("miniEN");ToggleMini();

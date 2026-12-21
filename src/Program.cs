@@ -14,8 +14,8 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("拾光计划 · Shiguang")]
 [assembly:AssemblyProduct("拾光计划 · Shiguang")]
 [assembly:AssemblyDescription("桌面日历与四象限计划 · Desktop calendar and planner")]
-[assembly:AssemblyVersion("1.6.0.0")]
-[assembly:AssemblyFileVersion("1.6.0.0")]
+[assembly:AssemblyVersion("1.7.0.0")]
+[assembly:AssemblyFileVersion("1.7.0.0")]
 namespace Shiguang
 {
     static class Program
@@ -105,7 +105,7 @@ namespace Shiguang
             PreviewKeyDown+=Keys;
             SourceInitialized+=(s,e)=>{
                 Native.Mode(this,state.Locked);
-                if(!InTest){CreateTray();SystemEvents.DisplaySettingsChanged+=DisplayChange;RegisterQuick();}
+                if(!InTest){CreateTray();SystemEvents.DisplaySettingsChanged+=DisplayChange;SystemEvents.PowerModeChanged+=PowerChanged;RegisterQuick();}
             };
             Loaded+=(s,e)=>{
                 ready=true;
@@ -122,7 +122,8 @@ namespace Shiguang
             LocationChanged+=(s,e)=>{if(ready && key!=null && key.IsVisible)PositionKey();};
             Closing+=(s,e)=>{
                 closing=true;tick.Stop();StopRoll();
-                if(!InTest){DisposeQuick();SystemEvents.DisplaySettingsChanged-=DisplayChange;}
+                if(state.Timer.Watch)state.Timer.Pause(Now);
+                if(!InTest){DisposeQuick();SystemEvents.DisplaySettingsChanged-=DisplayChange;SystemEvents.PowerModeChanged-=PowerChanged;}
                 if(key!=null)key.Close();
                 Save();DisposeTray();
             };
